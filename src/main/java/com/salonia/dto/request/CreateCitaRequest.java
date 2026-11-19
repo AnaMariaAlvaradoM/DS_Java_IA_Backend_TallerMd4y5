@@ -13,8 +13,12 @@ public record CreateCitaRequest(
         LocalDate fecha,
 
         @NotNull(message = "La hora de inicio es obligatoria")
-        @JsonFormat(pattern = "HH:mm")
-        @Schema(type = "string", example = "14:30")
+        @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "HH:mm")
+        @Schema(
+                type = "string",
+                format = "time",
+                example = "08:00"
+        )
         LocalTime horaInicio,
 
         @NotNull(message = "El cliente es obligatorio")
