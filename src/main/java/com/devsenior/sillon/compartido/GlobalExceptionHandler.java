@@ -66,6 +66,11 @@ public class GlobalExceptionHandler {
         return construir(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
+    @ExceptionHandler(DatoInvalidoException.class)
+    public ResponseEntity<ErrorRespuesta> datoInvalido(DatoInvalidoException ex) {
+        return construir(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
     @ExceptionHandler(PasarelaException.class)
     public ResponseEntity<ErrorRespuesta> pasarela(PasarelaException ex) {
         log.error("Error con la pasarela de pagos: {}", ex.getMessage());
