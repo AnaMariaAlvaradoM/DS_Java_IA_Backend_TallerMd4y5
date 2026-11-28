@@ -21,9 +21,12 @@ import com.devsenior.sillon.publico.dto.SalonPublicoDTO;
 
 import jakarta.validation.Valid;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 /**
  * La cara pública del salón: sin token. El salón se identifica por su slug.
  */
+@Tag(name = "0 Público")
 @RestController
 @RequestMapping("/api/publico/salones/{slug}")
 public class PublicoController {

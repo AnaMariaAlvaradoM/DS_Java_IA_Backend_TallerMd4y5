@@ -13,6 +13,13 @@ import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 
 import jakarta.validation.Valid;
 
+import com.devsenior.sillon.compartido.OpenApiConfig;
+
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+@Tag(name = "2 Mi salón")
+@SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
 @RestController
 @RequestMapping("/api/salon")
 public class SalonController {

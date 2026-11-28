@@ -24,6 +24,13 @@ import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 
 import jakarta.validation.Valid;
 
+import com.devsenior.sillon.compartido.OpenApiConfig;
+
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+@Tag(name = "6 Agenda")
+@SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
 @RestController
 @RequestMapping("/api/citas")
 public class CitaController {

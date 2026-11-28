@@ -9,11 +9,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.devsenior.sillon.compartido.OpenApiConfig;
 import com.devsenior.sillon.pago.dto.ResultadoPagoDTO;
 import com.devsenior.sillon.pago.dto.SesionPagoDTO;
 import com.devsenior.sillon.pago.dto.WebhookRespuesta;
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+@Tag(name = "7 Pagos")
 @RestController
 @RequestMapping("/api/pagos")
 public class PagoController {
@@ -27,11 +32,13 @@ public class PagoController {
     }
 
     @PostMapping("/suscripcion")
+    @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
     public SesionPagoDTO suscripcion(@AuthenticationPrincipal UsuarioPrincipal usuario) {
         return pagoService.crearSesion(usuario, TipoCompra.SUSCRIPCION_PRO);
     }
 
     @PostMapping("/creditos")
+    @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
     public SesionPagoDTO creditos(@AuthenticationPrincipal UsuarioPrincipal usuario) {
         return pagoService.crearSesion(usuario, TipoCompra.PAQUETE_CREDITOS);
     }

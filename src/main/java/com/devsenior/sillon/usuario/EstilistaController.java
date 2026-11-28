@@ -17,6 +17,13 @@ import com.devsenior.sillon.usuario.dto.EstilistaRequest;
 
 import jakarta.validation.Valid;
 
+import com.devsenior.sillon.compartido.OpenApiConfig;
+
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+@Tag(name = "4 Estilistas")
+@SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
 @RestController
 @RequestMapping("/api/estilistas")
 public class EstilistaController {

@@ -13,6 +13,9 @@ import com.devsenior.sillon.auth.dto.RegistroRequest;
 
 import jakarta.validation.Valid;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+@Tag(name = "1 Autenticación")
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {

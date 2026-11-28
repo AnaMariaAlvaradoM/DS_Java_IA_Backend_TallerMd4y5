@@ -19,6 +19,13 @@ import com.devsenior.sillon.servicio.dto.ServicioRequest;
 
 import jakarta.validation.Valid;
 
+import com.devsenior.sillon.compartido.OpenApiConfig;
+
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+@Tag(name = "3 Servicios")
+@SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
 @RestController
 @RequestMapping("/api/servicios")
 public class ServicioController {

@@ -11,9 +11,12 @@ import com.devsenior.sillon.chat.dto.ChatRequest;
 
 import jakarta.validation.Valid;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 /**
  * Chat público del salón: el cliente final conversa con el asistente sin crear cuenta.
  */
+@Tag(name = "0 Público")
 @RestController
 @RequestMapping("/api/publico/salones/{slug}/chat")
 public class ChatController {
