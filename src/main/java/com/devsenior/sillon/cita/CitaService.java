@@ -3,6 +3,7 @@ package com.devsenior.sillon.cita;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.devsenior.sillon.cita.dto.CitaDTO;
 import com.devsenior.sillon.cita.dto.CitaRequest;
+import com.devsenior.sillon.cita.dto.DisponibilidadDTO;
 import com.devsenior.sillon.cliente.Cliente;
 import com.devsenior.sillon.cliente.ClienteService;
 import com.devsenior.sillon.compartido.AccionNoPermitidaException;
@@ -60,6 +62,43 @@ public class CitaService {
     @Transactional
     public CitaDTO agendarDesdeSalon(Long salonId, CitaRequest request) {
         return citaMapper.aDTO(agendar(salonId, request, EstadoCita.CONFIRMADA, OrigenCita.SALON));
+    }
+
+    /**
+     * Reserva en línea del cliente final: usa el mismo método de agendar, nace PENDIENTE y con origen EN_LINEA.
+     */
+    @Transactional
+    public CitaDTO reservarEnLinea(Long salonId, CitaRequest request) {
+        return citaMapper.aDTO(agendar(salonId, request, EstadoCita.PENDIENTE, OrigenCita.EN_LINEA));
+    }
+
+    /**
+     * Trae las citas que ocupan agenda del estilista ese día y le pide a ReglasAgenda los horarios libres.
+     */
+    @Transactional(readOnly = true)
+    public DisponibilidadDTO disponibilidad(Long salonId, Long servicioId, Long estilistaId, LocalDate fecha) {
+        Salon salon = salonRepository.findById(salonId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("El salón no existe"));
+        Servicio servicio = servicioRepository.findByIdAndSalonId(servicioId, salonId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("El servicio no existe"));
+        if (!servicio.isActivo()) {
+            throw new ReglaNegocioException("El servicio no está disponible");
+        }
+        Usuario estilista = buscarEstilista(salonId, estilistaId);
+        if (!estilista.isActivo() || !estilista.ofrece(servicio.getId())) {
+            throw new ReglaNegocioException(estilista.getNombre() + " no ofrece el servicio " + servicio.getNombre());
+        }
+
+        List<ReglasAgenda.Intervalo> ocupados = citaRepository
+                .findByEstilistaIdAndEstadoInAndInicioLessThanAndFinGreaterThanOrderByInicioAsc(estilista.getId(),
+                        ESTADOS_QUE_OCUPAN_AGENDA, fecha.plusDays(1).atStartOfDay(), fecha.atStartOfDay())
+                .stream()
+                .map(cita -> new ReglasAgenda.Intervalo(cita.getInicio(), cita.getFin()))
+                .toList();
+        List<LocalTime> libres = reglasAgenda.horariosLibres(salon.getConfiguracion(), fecha,
+                servicio.getDuracionMinutos(), ocupados, LocalDateTime.now(clock));
+        return new DisponibilidadDTO(fecha, servicio.getNombre(), estilista.getNombre(),
+                servicio.getDuracionMinutos(), libres);
     }
 
     @Transactional(readOnly = true)
