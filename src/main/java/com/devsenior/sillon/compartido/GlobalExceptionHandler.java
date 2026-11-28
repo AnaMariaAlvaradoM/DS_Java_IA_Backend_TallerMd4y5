@@ -20,6 +20,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import com.devsenior.sillon.ia.IaNoDisponibleException;
+import com.devsenior.sillon.ia.RespuestaIAInvalidaException;
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -75,6 +78,17 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorRespuesta> pasarela(PasarelaException ex) {
         log.error("Error con la pasarela de pagos: {}", ex.getMessage());
         return construir(HttpStatus.BAD_GATEWAY, ex.getMessage());
+    }
+
+    @ExceptionHandler(RespuestaIAInvalidaException.class)
+    public ResponseEntity<ErrorRespuesta> respuestaIAInvalida(RespuestaIAInvalidaException ex) {
+        log.warn("La IA respondió un valor que no se pudo usar");
+        return construir(HttpStatus.BAD_GATEWAY, "La IA respondió un valor que no se pudo usar. Intente de nuevo");
+    }
+
+    @ExceptionHandler(IaNoDisponibleException.class)
+    public ResponseEntity<ErrorRespuesta> iaNoDisponible(IaNoDisponibleException ex) {
+        return construir(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
