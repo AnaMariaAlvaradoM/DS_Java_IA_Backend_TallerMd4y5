@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.devsenior.sillon.cita.dto.CambioEstadoRequest;
 import com.devsenior.sillon.cita.dto.CitaDTO;
 import com.devsenior.sillon.cita.dto.CitaRequest;
+import com.devsenior.sillon.cita.dto.RecordatorioDTO;
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 
 import jakarta.validation.Valid;
@@ -28,9 +29,11 @@ import jakarta.validation.Valid;
 public class CitaController {
 
     private final CitaService citaService;
+    private final RecordatorioService recordatorioService;
 
-    public CitaController(CitaService citaService) {
+    public CitaController(CitaService citaService, RecordatorioService recordatorioService) {
         this.citaService = citaService;
+        this.recordatorioService = recordatorioService;
     }
 
     @PostMapping
@@ -52,5 +55,13 @@ public class CitaController {
     public CitaDTO cambiarEstado(@AuthenticationPrincipal UsuarioPrincipal usuario, @PathVariable Long id,
                                  @Valid @RequestBody CambioEstadoRequest request) {
         return citaService.cambiarEstado(usuario, id, request.estado());
+    }
+
+    /**
+     * Borrador de recordatorio para WhatsApp. Gasta un crédito de IA; una persona lo revisa antes de enviarlo.
+     */
+    @PostMapping("/{id}/recordatorio")
+    public RecordatorioDTO recordatorio(@AuthenticationPrincipal UsuarioPrincipal usuario, @PathVariable Long id) {
+        return recordatorioService.generar(usuario.getSalonId(), id);
     }
 }

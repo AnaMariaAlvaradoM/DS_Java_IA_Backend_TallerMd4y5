@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.devsenior.sillon.cita.dto.CitaDTO;
 import com.devsenior.sillon.cita.dto.CitaRequest;
+import com.devsenior.sillon.cita.dto.DatosRecordatorio;
 import com.devsenior.sillon.cita.dto.DisponibilidadDTO;
 import com.devsenior.sillon.cliente.Cliente;
 import com.devsenior.sillon.cliente.ClienteService;
@@ -135,6 +136,21 @@ public class CitaService {
         cita.setEstado(destino);
         cita.setFechaActualizacion(LocalDateTime.now(clock));
         return citaMapper.aDTO(citaRepository.saveAndFlush(cita));
+    }
+
+    /**
+     * Datos verificados para el recordatorio, solo para citas PENDIENTE o CONFIRMADA (otra: 409).
+     * Es de solo lectura: la llamada a la IA va fuera de esta transacción.
+     */
+    @Transactional(readOnly = true)
+    public DatosRecordatorio datosRecordatorio(Long salonId, Long citaId) {
+        Cita cita = buscarEnSalon(salonId, citaId);
+        if (!cita.getEstado().ocupaAgenda()) {
+            throw new ReglaNegocioException("Solo se generan recordatorios de citas PENDIENTE o CONFIRMADA; esta cita está "
+                    + cita.getEstado());
+        }
+        return new DatosRecordatorio(cita.getId(), salonId, cita.getSalon().getNombre(), cita.getCliente().getNombre(),
+                cita.getCliente().getTelefono(), FormatoRecordatorio.datos(cita));
     }
 
     /**
