@@ -13,8 +13,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.devsenior.sillon.compartido.ConfiguracionSwagger;
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 /**
@@ -24,6 +29,8 @@ import jakarta.validation.Valid;
  */
 @RestController
 @RequestMapping("/api/servicios")
+@Tag(name = "3 Servicios")
+@SecurityRequirement(name = ConfiguracionSwagger.ESQUEMA_SEGURIDAD)
 public class ServicioControlador {
 
     private final ServicioServicio servicioServicio;
@@ -34,20 +41,26 @@ public class ServicioControlador {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ServicioRespuesta crear(@AuthenticationPrincipal UsuarioPrincipal principal,
-                                   @Valid @RequestBody ServicioCreacionPeticion peticion) {
+    @Operation(summary = "Crear un nuevo servicio en el catálogo del salón (DUENO)")
+    public ServicioRespuesta crear(
+            @Parameter(hidden = true) @AuthenticationPrincipal UsuarioPrincipal principal,
+            @Valid @RequestBody ServicioCreacionPeticion peticion) {
         return servicioServicio.crear(principal.getSalonId(), peticion);
     }
 
     @GetMapping
-    public List<ServicioRespuesta> listar(@AuthenticationPrincipal UsuarioPrincipal principal) {
+    @Operation(summary = "Listar los servicios del salón (DUENO y ESTILISTA)")
+    public List<ServicioRespuesta> listar(
+            @Parameter(hidden = true) @AuthenticationPrincipal UsuarioPrincipal principal) {
         return servicioServicio.listar(principal.getSalonId());
     }
 
     @PutMapping("/{id}")
-    public ServicioRespuesta actualizar(@AuthenticationPrincipal UsuarioPrincipal principal,
-                                        @PathVariable Long id,
-                                        @Valid @RequestBody ServicioCreacionPeticion peticion) {
+    @Operation(summary = "Editar un servicio existente del salón (DUENO)")
+    public ServicioRespuesta actualizar(
+            @Parameter(hidden = true) @AuthenticationPrincipal UsuarioPrincipal principal,
+            @PathVariable Long id,
+            @Valid @RequestBody ServicioCreacionPeticion peticion) {
         return servicioServicio.actualizar(principal.getSalonId(), id, peticion);
     }
 }

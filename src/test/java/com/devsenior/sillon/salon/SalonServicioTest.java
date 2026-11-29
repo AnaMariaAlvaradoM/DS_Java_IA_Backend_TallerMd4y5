@@ -129,4 +129,16 @@ class SalonServicioTest {
         assertThrows(ReglaNegocioException.class,
                 () -> salonServicio.actualizarConfiguracion(1L, peticion));
     }
+
+    @Test
+    @DisplayName("Listar todos los salones devuelve la lista ordenada para administración")
+    void listarTodos_devuelveSalonesOrdenados() {
+        when(salonRepository.findAll(org.mockito.ArgumentMatchers.any(org.springframework.data.domain.Sort.class)))
+                .thenReturn(java.util.List.of(salon));
+
+        var lista = salonServicio.listarTodos();
+
+        assertEquals(1, lista.size());
+        assertEquals("Barbería La Navaja", lista.get(0).nombre());
+    }
 }

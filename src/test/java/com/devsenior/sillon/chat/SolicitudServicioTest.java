@@ -19,6 +19,7 @@ import com.devsenior.sillon.compartido.RecursoNoEncontradoException;
 import com.devsenior.sillon.compartido.ReglaNegocioException;
 import com.devsenior.sillon.salon.Salon;
 
+@DisplayName("Solicitudes de contacto generadas por el Chatbot del salón")
 class SolicitudServicioTest {
 
     private static final LocalDateTime FECHA_FIJA = LocalDateTime.of(2026, 10, 20, 10, 30);

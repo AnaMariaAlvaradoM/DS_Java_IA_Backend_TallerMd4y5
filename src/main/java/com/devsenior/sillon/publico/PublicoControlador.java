@@ -19,6 +19,8 @@ import com.devsenior.sillon.chat.ChatServicio;
 import com.devsenior.sillon.cita.CitaCreacionPeticion;
 import com.devsenior.sillon.cita.CitaRespuesta;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 /**
@@ -30,6 +32,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @RequestMapping("/api/publico/salones/{slug}")
+@Tag(name = "0 Público")
 public class PublicoControlador {
 
     private final PublicoServicio publicoServicio;
@@ -41,11 +44,13 @@ public class PublicoControlador {
     }
 
     @GetMapping
+    @Operation(summary = "Consultar catálogo público del salón por su slug")
     public CatalogoPublicoRespuesta obtenerCatalogo(@PathVariable String slug) {
         return publicoServicio.obtenerCatalogo(slug);
     }
 
     @GetMapping("/disponibilidad")
+    @Operation(summary = "Consultar horarios libres de un estilista para un servicio y fecha")
     public DisponibilidadRespuesta consultarDisponibilidad(
             @PathVariable String slug,
             @RequestParam Long servicioId,
@@ -56,6 +61,7 @@ public class PublicoControlador {
 
     @PostMapping("/reservas")
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Crear reserva en línea sin iniciar sesión (estado PENDIENTE)")
     public CitaRespuesta reservar(
             @PathVariable String slug,
             @Valid @RequestBody CitaCreacionPeticion peticion) {
@@ -64,6 +70,7 @@ public class PublicoControlador {
 
     @PostMapping("/chat")
     @ResponseStatus(HttpStatus.OK)
+    @Operation(summary = "Conversar con el chatbot público del salón")
     public ChatRespuesta chatear(
             @PathVariable String slug,
             @Valid @RequestBody ChatPeticion peticion) {

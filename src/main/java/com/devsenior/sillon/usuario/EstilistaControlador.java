@@ -11,8 +11,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.devsenior.sillon.compartido.ConfiguracionSwagger;
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 /**
@@ -21,6 +26,8 @@ import jakarta.validation.Valid;
  */
 @RestController
 @RequestMapping("/api/estilistas")
+@Tag(name = "4 Estilistas")
+@SecurityRequirement(name = ConfiguracionSwagger.ESQUEMA_SEGURIDAD)
 public class EstilistaControlador {
 
     private final EstilistaServicio estilistaServicio;
@@ -31,13 +38,17 @@ public class EstilistaControlador {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public EstilistaRespuesta crear(@AuthenticationPrincipal UsuarioPrincipal principal,
-                                   @Valid @RequestBody EstilistaCreacionPeticion peticion) {
+    @Operation(summary = "Crear un estilista con sus servicios asignados (DUENO)")
+    public EstilistaRespuesta crear(
+            @Parameter(hidden = true) @AuthenticationPrincipal UsuarioPrincipal principal,
+            @Valid @RequestBody EstilistaCreacionPeticion peticion) {
         return estilistaServicio.crear(principal.getSalonId(), peticion);
     }
 
     @GetMapping
-    public List<EstilistaRespuesta> listar(@AuthenticationPrincipal UsuarioPrincipal principal) {
+    @Operation(summary = "Listar los estilistas del salón (DUENO)")
+    public List<EstilistaRespuesta> listar(
+            @Parameter(hidden = true) @AuthenticationPrincipal UsuarioPrincipal principal) {
         return estilistaServicio.listar(principal.getSalonId());
     }
 }

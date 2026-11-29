@@ -54,7 +54,8 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
 
-class ChatServicioTest {
+@DisplayName("Chatbot del salón · Reglas de negocio, escalamiento y regla anti-promesas")
+class ChatbotServicioTest {
 
     private SalonRepository salonRepository;
     private ServicioRepository servicioRepository;
@@ -100,7 +101,7 @@ class ChatServicioTest {
         salon.setConfiguracion(ConfiguracionSalon.porDefecto());
 
         when(salonRepository.findBySlug("barberia-la-navaja")).thenReturn(Optional.of(salon));
-        when(bibliotecaPrompts.obtenerPrompt(eq("chatbot"), any())).thenReturn("Instrucciones del bot");
+        when(bibliotecaPrompts.obtenerPrompt(eq("chatbot"), any())).thenReturn("Instrucciones del Chatbot");
 
         Servicio s1 = new Servicio();
         s1.setId(1L);
@@ -112,9 +113,9 @@ class ChatServicioTest {
     }
 
     @Test
-    @DisplayName("Pregunta por un servicio: responde 200, no escala, consume 1 crédito, arma catálogo real y separa historial")
+    @DisplayName("Chatbot: pregunta por un servicio responde 200, no escala, consume 1 crédito y arma catálogo real")
     @SuppressWarnings("unchecked")
-    void preguntaServicio_noEscala_exito() {
+    void chatbotPreguntaServicio_noEscala_exito() {
         ChatPeticion peticion = new ChatPeticion(
                 "Juliana",
                 "315 444 5566",
@@ -154,8 +155,8 @@ class ChatServicioTest {
     }
 
     @Test
-    @DisplayName("Cliente quiere agendar cita: la IA pide escalar, se crea solicitud PENDIENTE con motivo PEDIDO_POR_IA")
-    void clienteQuiereAgendar_escalaYCreaSolicitud() {
+    @DisplayName("Chatbot: cliente quiere agendar cita, la IA pide escalar y se crea solicitud PENDIENTE con PEDIDO_POR_IA")
+    void chatbotClienteQuiereAgendar_escalaYCreaSolicitud() {
         ChatPeticion peticion = new ChatPeticion(
                 "Juliana",
                 "315 444 5566",
@@ -198,8 +199,8 @@ class ChatServicioTest {
             "Aproveche esta PROMOCION.",
             "Le haremos el reembolso completo."
     })
-    @DisplayName("Regla anti-promesas en Java: bloquea todas las palabras prohibidas sin importar mayúsculas y escala con REGLA_DE_SEGURIDAD")
-    void reglaAntiPromesas_bloqueaPalabrasProhibidasYEscala(String respuestaPeligrosa) {
+    @DisplayName("Chatbot: regla anti-promesas bloquea todas las palabras prohibidas y escala con REGLA_DE_SEGURIDAD")
+    void chatbotReglaAntiPromesas_bloqueaPalabrasProhibidasYEscala(String respuestaPeligrosa) {
         ChatPeticion peticion = new ChatPeticion(
                 "Pedro",
                 "310 999 8877",
@@ -228,8 +229,8 @@ class ChatServicioTest {
     }
 
     @Test
-    @DisplayName("Al escalar, los mensajes del cliente se truncan a máximo 2000 caracteres")
-    void escalamiento_truncaMensajesA2000Caracteres() {
+    @DisplayName("Chatbot: al escalar, los mensajes del cliente se truncan a máximo 2000 caracteres")
+    void chatbotEscalamiento_truncaMensajesA2000Caracteres() {
         String bloque = "A".repeat(480);
         List<TurnoPeticion> turnos = List.of(
                 new TurnoPeticion(RolTurno.CLIENTE, bloque),
@@ -256,8 +257,8 @@ class ChatServicioTest {
     }
 
     @Test
-    @DisplayName("Salón sin créditos de IA: lanza PagoRequeridoException (402) sin llamar a la IA")
-    void sinCreditos_lanza402SinLlamarIa() {
+    @DisplayName("Chatbot: salón sin créditos de IA lanza PagoRequeridoException (402) sin llamar a la IA")
+    void chatbotSinCreditos_lanza402SinLlamarIa() {
         doThrow(new PagoRequeridoException("Sin créditos"))
                 .when(creditosIaServicio).verificarCreditos(salon);
 
@@ -274,8 +275,8 @@ class ChatServicioTest {
     }
 
     @Test
-    @DisplayName("Salón inexistente: lanza RecursoNoEncontradoException (404)")
-    void salonInexistente_lanza404() {
+    @DisplayName("Chatbot: salón inexistente lanza RecursoNoEncontradoException (404)")
+    void chatbotSalonInexistente_lanza404() {
         when(salonRepository.findBySlug("no-existe")).thenReturn(Optional.empty());
 
         ChatPeticion peticion = new ChatPeticion(
@@ -296,8 +297,8 @@ class ChatServicioTest {
             "{\"respuesta\": \"Hola\", \"escalar\": \"si\"}",
             "{\"respuesta\": 12345, \"escalar\": false}"
     })
-    @DisplayName("Respuesta de IA con JSON incompleto, vacío o tipos inválidos: lanza PasarelaException (502)")
-    void respuestaIaInvalida_lanza502(String jsonInvalido) {
+    @DisplayName("Chatbot: respuesta de IA con JSON incompleto, vacío o tipos inválidos lanza PasarelaException (502)")
+    void chatbotRespuestaIaInvalida_lanza502(String jsonInvalido) {
         ChatPeticion peticion = new ChatPeticion(
                 "Juliana",
                 "315 444 5566",
@@ -312,8 +313,8 @@ class ChatServicioTest {
     }
 
     @Test
-    @DisplayName("Cuando ningún proveedor de IA está disponible: propaga IaNoDisponibleException (503) sin consumir crédito")
-    void iaNoDisponible_lanza503SinConsumirCredito() {
+    @DisplayName("Chatbot: cuando ningún proveedor de IA está disponible propaga IaNoDisponibleException (503) sin consumir crédito")
+    void chatbotIaNoDisponible_lanza503SinConsumirCredito() {
         ChatPeticion peticion = new ChatPeticion(
                 "Juliana",
                 "315 444 5566",
@@ -329,8 +330,8 @@ class ChatServicioTest {
     }
 
     @Test
-    @DisplayName("Validación de ChatPeticion rechaza historial vacío, más de 20 turnos y texto mayor a 500 caracteres")
-    void validacionChatPeticion_reglasDeContrato() {
+    @DisplayName("Chatbot: validación de ChatPeticion rechaza historial vacío, más de 20 turnos y texto mayor a 500 caracteres")
+    void chatbotValidacionPeticion_reglasDeContrato() {
         try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
             Validator validator = factory.getValidator();
 
