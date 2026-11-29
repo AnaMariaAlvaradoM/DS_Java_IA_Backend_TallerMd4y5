@@ -28,14 +28,25 @@ class EstadoCitaTest {
             "CONFIRMADA, PENDIENTE",
             "COMPLETADA, CANCELADA",
             "COMPLETADA, PENDIENTE",
+            "COMPLETADA, CONFIRMADA",
+            "COMPLETADA, NO_ASISTIO",
             "CANCELADA, CONFIRMADA",
             "CANCELADA, PENDIENTE",
+            "CANCELADA, COMPLETADA",
+            "CANCELADA, NO_ASISTIO",
             "NO_ASISTIO, COMPLETADA",
             "NO_ASISTIO, PENDIENTE",
+            "NO_ASISTIO, CONFIRMADA",
+            "NO_ASISTIO, CANCELADA",
             "PENDIENTE, COMPLETADA",
-            "PENDIENTE, NO_ASISTIO"
+            "PENDIENTE, NO_ASISTIO",
+            "PENDIENTE, PENDIENTE",
+            "CONFIRMADA, CONFIRMADA",
+            "COMPLETADA, COMPLETADA",
+            "CANCELADA, CANCELADA",
+            "NO_ASISTIO, NO_ASISTIO"
     })
-    @DisplayName("Transiciones bloqueadas (estados finales o regresiones)")
+    @DisplayName("Las 20 transiciones no permitidas (estados finales, saltos o regresiones) quedan bloqueadas")
     void transicionesBloqueadas(EstadoCita origen, EstadoCita destino) {
         assertFalse(origen.puedeTransicionarA(destino));
     }

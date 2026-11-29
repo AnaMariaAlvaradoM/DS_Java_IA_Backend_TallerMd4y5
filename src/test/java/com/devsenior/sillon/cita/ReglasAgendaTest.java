@@ -147,4 +147,31 @@ class ReglasAgendaTest {
         // 14:30 si debe estar disponible
         assertTrue(libres.contains(LocalTime.of(14, 30)));
     }
+
+    @Test
+    @DisplayName("Cita que empieza hoy y termina al día siguiente lanza 409")
+    void validarHorario_cruzaMedianoche_lanza409() {
+        LocalDateTime inicio = LocalDateTime.of(2026, 10, 20, 23, 30);
+        LocalDateTime fin = LocalDateTime.of(2026, 10, 21, 0, 15);
+
+        assertThrows(ReglaNegocioException.class, () -> reglasAgenda.validarHorario(inicio, fin, configuracion));
+    }
+
+    @Test
+    @DisplayName("Domingo cuando el salón sí abre es válido y ofrece horarios libres")
+    void domingoAbierto_esValidoYOfreceHorarios() {
+        ConfiguracionSalon abreDomingos = new ConfiguracionSalon(LocalTime.of(9, 0), LocalTime.of(14, 0), true, 30);
+        LocalDate domingo = LocalDate.of(2026, 10, 25);
+
+        assertDoesNotThrow(() -> reglasAgenda.validarHorario(
+                LocalDateTime.of(2026, 10, 25, 10, 0),
+                LocalDateTime.of(2026, 10, 25, 10, 45),
+                abreDomingos));
+
+        List<LocalTime> libres = reglasAgenda.calcularHorariosLibres(
+                domingo, 30, abreDomingos, List.of(), LocalDateTime.of(2026, 10, 25, 8, 0));
+        assertFalse(libres.isEmpty());
+        assertTrue(libres.contains(LocalTime.of(9, 0)));
+        assertTrue(libres.contains(LocalTime.of(13, 30)));
+    }
 }

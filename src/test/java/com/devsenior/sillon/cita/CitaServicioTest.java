@@ -261,6 +261,8 @@ class CitaServicioTest {
 
         assertThrows(RecursoNoEncontradoException.class,
                 () -> citaServicio.cambiarEstado(usuarioSara, citaId, EstadoCita.COMPLETADA));
+        verify(citaRepository, never()).save(any());
+        verify(citaRepository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -281,6 +283,8 @@ class CitaServicioTest {
         // El estilista solo puede pasar a COMPLETADA o NO_ASISTIO
         assertThrows(AccionNoPermitidaException.class,
                 () -> citaServicio.cambiarEstado(usuarioMateo, citaId, EstadoCita.CANCELADA));
+        verify(citaRepository, never()).save(any());
+        verify(citaRepository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -313,7 +317,7 @@ class CitaServicioTest {
     }
 
     @Test
-    @DisplayName("Transición de estado no permitida lanza 409")
+    @DisplayName("Transición de estado no permitida lanza 409 y no guarda cambios")
     void cambiarEstado_transicionNoPermitida_lanza409() {
         Long salonId = 1L;
         Long citaId = 50L;
@@ -328,6 +332,44 @@ class CitaServicioTest {
         // CONFIRMADA -> PENDIENTE no es permitida
         assertThrows(ReglaNegocioException.class,
                 () -> citaServicio.cambiarEstado(usuarioDueno, citaId, EstadoCita.PENDIENTE));
+        verify(citaRepository, never()).save(any());
+        verify(citaRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("Reserva en línea nace en estado PENDIENTE, origen EN_LINEA y conserva su precio aunque el servicio suba")
+    void reservarEnLinea_nacePendienteYConservaPrecioFijado() {
+        Long salonId = 1L;
+        LocalDateTime inicio = LocalDateTime.of(2026, 10, 20, 10, 0);
+        CitaCreacionPeticion peticion = new CitaCreacionPeticion(
+                "Valentina Ruiz", "3001112233", 1L, 20L, inicio, null);
+
+        when(servicioRepository.findByIdAndSalonId(1L, salonId)).thenReturn(Optional.of(servicioCorte));
+        when(usuarioRepository.findByIdAndSalonIdAndRol(20L, salonId, Rol.ESTILISTA))
+                .thenReturn(Optional.of(estilistaMateo));
+        when(salonRepository.findById(salonId)).thenReturn(Optional.of(salon));
+        when(citaRepository.findCruce(eq(salonId), eq(20L), anyCollection(), eq(inicio), eq(inicio.plusMinutes(45))))
+                .thenReturn(List.of());
+        when(clienteServicio.buscarOCrear(salonId, "Valentina Ruiz", "3001112233"))
+                .thenReturn(clienteValentina);
+
+        final Cita[] capturada = new Cita[1];
+        when(citaRepository.save(any(Cita.class))).thenAnswer(invocation -> {
+            Cita c = invocation.getArgument(0);
+            c.setId(200L);
+            capturada[0] = c;
+            return c;
+        });
+
+        CitaRespuesta respuesta = citaServicio.reservarEnLinea(salonId, peticion);
+
+        assertEquals(EstadoCita.PENDIENTE, respuesta.estado());
+        assertEquals(OrigenCita.EN_LINEA, respuesta.origen());
+        assertEquals(35000, respuesta.precio());
+
+        // Si el servicio cambia de precio después, la cita agendada conserva sus 35000
+        servicioCorte.setPrecio(50000);
+        assertEquals(35000, capturada[0].getPrecio());
     }
 
     @Test

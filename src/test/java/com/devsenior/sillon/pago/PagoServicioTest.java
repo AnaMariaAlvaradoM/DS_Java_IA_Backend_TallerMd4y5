@@ -16,13 +16,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
 import org.mockito.Mock;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import org.mockito.MockitoAnnotations;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.devsenior.sillon.compartido.FirmaInvalidaException;
 import com.devsenior.sillon.compartido.NegocioConfig;
@@ -32,16 +33,16 @@ import com.devsenior.sillon.salon.Plan;
 import com.devsenior.sillon.salon.Salon;
 import com.devsenior.sillon.salon.SalonRepository;
 import com.stripe.StripeClient;
-import com.stripe.exception.ApiException;
+import com.stripe.exception.StripeException;
 import com.stripe.model.Event;
 import com.stripe.model.EventDataObjectDeserializer;
 import com.stripe.model.Subscription;
 import com.stripe.model.checkout.Session;
-import com.stripe.net.Webhook;
 import com.stripe.param.checkout.SessionCreateParams;
 import com.stripe.service.CheckoutService;
 import com.stripe.service.checkout.SessionService;
 
+@ExtendWith(MockitoExtension.class)
 class PagoServicioTest {
 
     @Mock
@@ -60,8 +61,7 @@ class PagoServicioTest {
 
     @BeforeEach
     void setUp() {
-        MockitoAnnotations.openMocks(this);
-        stripeConfig = new StripeConfig("sk_test_123", "whsec_test_secret", "price_pro_123", "price_creditos_456", "https://api.stripe.com");
+        stripeConfig = new StripeConfig("sk_ficticia_test", "whsec_ficticia_test", "price_pro_test", "price_cred_test", "https://api.stripe.com");
         negocioConfig = new NegocioConfig(10, 300, 200, 2);
         reloj = Clock.fixed(Instant.parse("2026-10-20T10:00:00Z"), ZoneId.of("America/Bogota"));
 
@@ -129,8 +129,8 @@ class PagoServicioTest {
 
         when(stripeClient.checkout()).thenReturn(checkoutService);
         when(checkoutService.sessions()).thenReturn(sessionService);
-        when(sessionService.create(any(SessionCreateParams.class)))
-                .thenThrow(new ApiException("Stripe caído", null, null, 500, null));
+        StripeException falloStripe = mock(StripeException.class);
+        when(sessionService.create(any(SessionCreateParams.class))).thenThrow(falloStripe);
 
         PasarelaException ex = assertThrows(PasarelaException.class,
                 () -> pagoServicio.crearSesionSuscripcion(1L, "dueno@test.com"));
@@ -306,5 +306,27 @@ class PagoServicioTest {
 
         ResultadoPagoRespuesta otro = pagoServicio.obtenerResultado("otro");
         assertNotNull(otro.mensaje());
+    }
+
+    @Test
+    @DisplayName("Webhook checkout.session.completed con estado unpaid no activa plan PRO ni suma créditos")
+    void webhook_sesionNoPagada_noAplicaBeneficios() {
+        Event event = mock(Event.class);
+        when(event.getId()).thenReturn("evt_unpaid_4");
+        when(event.getType()).thenReturn("checkout.session.completed");
+        when(eventoStripeRepository.existsById("evt_unpaid_4")).thenReturn(false);
+
+        Session session = mock(Session.class);
+        when(session.getPaymentStatus()).thenReturn("unpaid");
+
+        EventDataObjectDeserializer deserializer = mock(EventDataObjectDeserializer.class);
+        when(event.getDataObjectDeserializer()).thenReturn(deserializer);
+        when(deserializer.getObject()).thenReturn(Optional.of(session));
+
+        WebhookRespuesta respuesta = pagoServicio.procesarEvento(event);
+
+        assertTrue(respuesta.recibido());
+        verify(salonRepository, never()).save(any());
+        verify(eventoStripeRepository).save(any(EventoStripe.class));
     }
 }
