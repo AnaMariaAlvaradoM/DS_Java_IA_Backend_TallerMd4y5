@@ -2,8 +2,6 @@ package com.devsenior.sillon.chat;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -18,7 +16,7 @@ import com.devsenior.sillon.ia.BibliotecaPrompts;
 import com.devsenior.sillon.ia.CreditosIaServicio;
 import com.devsenior.sillon.ia.LectorJson;
 import com.devsenior.sillon.ia.RespuestaIa;
-import com.devsenior.sillon.salon.ConfiguracionSalon;
+import com.devsenior.sillon.publico.PublicoServicio;
 import com.devsenior.sillon.salon.Salon;
 import com.devsenior.sillon.salon.SalonRepository;
 import com.devsenior.sillon.servicio.Servicio;
@@ -29,8 +27,7 @@ import tools.jackson.databind.JsonNode;
 @Service
 public class ChatServicio {
 
-    private static final String MENSAJE_SEGURO =
-            "Con gusto te pondremos en contacto con nuestro equipo para brindarte atención personalizada y resolver todas tus dudas.";
+    private static final String MENSAJE_SEGURO = "Un miembro de nuestro equipo se comunicará con usted pronto para atender su solicitud personalmente.";
 
     private final SalonRepository salonRepository;
     private final ServicioRepository servicioRepository;
@@ -42,13 +39,13 @@ public class ChatServicio {
     private final Clock reloj;
 
     public ChatServicio(SalonRepository salonRepository,
-                        ServicioRepository servicioRepository,
-                        SolicitudContactoRepository solicitudRepository,
-                        AsistenteIa asistenteIa,
-                        BibliotecaPrompts bibliotecaPrompts,
-                        LectorJson lectorJson,
-                        CreditosIaServicio creditosIaServicio,
-                        Clock reloj) {
+            ServicioRepository servicioRepository,
+            SolicitudContactoRepository solicitudRepository,
+            AsistenteIa asistenteIa,
+            BibliotecaPrompts bibliotecaPrompts,
+            LectorJson lectorJson,
+            CreditosIaServicio creditosIaServicio,
+            Clock reloj) {
         this.salonRepository = salonRepository;
         this.servicioRepository = servicioRepository;
         this.solicitudRepository = solicitudRepository;
@@ -59,24 +56,35 @@ public class ChatServicio {
         this.reloj = reloj;
     }
 
+    /**
+     * Orden obligatorio en el chatbot del salón:
+     * 1. Resolver salón por slug (404 si no existe).
+     * 2. Verificar créditos (402 si tiene 0; no se llama a la IA).
+     * 3. Cargar catálogo real y horario, poblar chatbot.txt y llamar a la IA fuera
+     * de transacción.
+     * 4. Consumir 1 crédito de forma atómica.
+     * 5. Leer y validar el JSON (respuesta texto no vacío y escalar booleano; 502
+     * si falla).
+     * 6. Aplicar regla anti-promesas en Java.
+     * 7. Si corresponde escalar, guardar SolicitudContacto y responder.
+     */
     public ChatRespuesta procesarChat(String slug, ChatPeticion peticion) {
         Salon salon = salonRepository.findBySlug(slug)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Salón no encontrado con slug: " + slug));
 
         creditosIaServicio.verificarCreditos(salon);
 
-        String horarioTexto = formatearHorario(salon.getConfiguracion());
-        String catalogoTexto = armarCatalogo(salon.getId());
-        String direccionTexto = (salon.getDireccion() != null ? salon.getDireccion() : "")
-                + (salon.getCiudad() != null ? ", " + salon.getCiudad() : "");
+        String horarioTexto = PublicoServicio.formatearHorario(salon.getConfiguracion());
+        List<Servicio> serviciosActivos = servicioRepository.findBySalonIdAndActivoTrue(salon.getId());
+        String catalogoTexto = PublicoServicio.formatearCatalogoTexto(serviciosActivos);
+        String direccionTexto = formatearDireccion(salon.getDireccion(), salon.getCiudad());
 
         String instrucciones = bibliotecaPrompts.obtenerPrompt("chatbot", Map.of(
-                "salon", salon.getNombre(),
+                "salon", salon.getNombre() != null ? salon.getNombre() : "",
                 "direccion", direccionTexto,
                 "horario", horarioTexto,
                 "catalogo", catalogoTexto,
-                "cliente", peticion.clienteNombre()
-        ));
+                "cliente", peticion.clienteNombre() != null ? peticion.clienteNombre() : ""));
 
         String historialTexto = armarHistorial(peticion.historial());
 
@@ -85,8 +93,18 @@ public class ChatServicio {
         creditosIaServicio.consumirCredito(salon.getId());
 
         JsonNode nodo = lectorJson.leerJson(respuestaIa.texto(), "respuesta", "escalar");
-        String respuesta = nodo.get("respuesta").asString();
-        boolean escalar = nodo.get("escalar").asBoolean();
+        JsonNode nodoRespuesta = nodo.get("respuesta");
+        JsonNode nodoEscalar = nodo.get("escalar");
+
+        if (!nodoRespuesta.isTextual()) {
+            throw new PasarelaException("La clave 'respuesta' de la IA debe ser un texto válido.");
+        }
+        if (!nodoEscalar.isBoolean()) {
+            throw new PasarelaException("La clave 'escalar' de la IA debe ser un valor booleano.");
+        }
+
+        String respuesta = nodoRespuesta.asString();
+        boolean escalar = nodoEscalar.asBoolean();
 
         if (respuesta == null || respuesta.isBlank()) {
             throw new PasarelaException("La respuesta del chatbot no puede estar vacía.");
@@ -122,15 +140,14 @@ public class ChatServicio {
                 respuesta,
                 escalar,
                 solicitudId,
-                respuestaIa.factura()
-        );
+                respuestaIa.factura());
     }
 
     public static boolean contienePromesaProhibida(String texto) {
         if (texto == null) {
             return false;
         }
-        String t = texto.toLowerCase();
+        String t = texto.toLowerCase(Locale.ROOT);
         return t.contains("descuento")
                 || t.contains("cupón")
                 || t.contains("cupon")
@@ -140,15 +157,13 @@ public class ChatServicio {
                 || t.contains("reembols");
     }
 
-    private String armarCatalogo(Long salonId) {
-        List<Servicio> servicios = servicioRepository.findBySalonIdAndActivoTrue(salonId);
-        if (servicios.isEmpty()) {
-            return "No hay servicios disponibles en este momento.";
+    private String formatearDireccion(String direccion, String ciudad) {
+        String dir = direccion != null ? direccion.trim() : "";
+        String ciu = ciudad != null ? ciudad.trim() : "";
+        if (dir.isEmpty()) {
+            return ciu;
         }
-        return servicios.stream()
-                .map(s -> "- " + s.getNombre() + ": " + s.getDuracionMinutos() + " minutos, $"
-                        + String.format(Locale.of("es", "CO"), "%,d", s.getPrecio()).replace(',', '.'))
-                .collect(Collectors.joining("\n"));
+        return ciu.isEmpty() ? dir : dir + ", " + ciu;
     }
 
     private String armarHistorial(List<TurnoPeticion> historial) {
@@ -163,33 +178,13 @@ public class ChatServicio {
                 .map(TurnoPeticion::texto)
                 .collect(Collectors.joining("\n"));
 
+        if (mensajes.isBlank()) {
+            mensajes = armarHistorial(historial);
+        }
+
         if (mensajes.length() > 2000) {
             return mensajes.substring(0, 2000);
         }
         return mensajes;
-    }
-
-    private String formatearHorario(ConfiguracionSalon config) {
-        if (config == null) {
-            return "Lunes a sábado, horario estándar";
-        }
-        String dias = config.isAbreDomingos()
-                ? "Lunes a domingo"
-                : "Lunes a sábado (domingos cerrado)";
-
-        String apertura = formatearHora(config.getHoraApertura());
-        String cierre = formatearHora(config.getHoraCierre());
-
-        return String.format("%s, de %s a %s", dias, apertura, cierre);
-    }
-
-    private String formatearHora(LocalTime hora) {
-        if (hora == null) {
-            return "";
-        }
-        return DateTimeFormatter.ofPattern("h:mm a", Locale.of("es", "CO"))
-                .format(hora)
-                .replace('\u202F', ' ')
-                .replace('\u00A0', ' ');
     }
 }

@@ -1,5 +1,7 @@
 package com.devsenior.sillon.publico;
 
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -7,6 +9,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -161,12 +164,35 @@ public class PublicoServicio {
     }
 
     public static String formatearHorario(ConfiguracionSalon config) {
+        if (config == null) {
+            return "Lunes a sábado (domingos cerrado), horario estándar";
+        }
         String dias = config.isAbreDomingos() ? "Lunes a domingo" : "Lunes a sábado (domingos cerrado)";
         return dias + ", de " + formatearHora(config.getHoraApertura()) + " a " + formatearHora(config.getHoraCierre());
     }
 
     public static String formatearHora(LocalTime hora) {
+        if (hora == null) {
+            return "";
+        }
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("h:mm a", Locale.of("es", "CO"));
         return hora.format(formatter).replace('\u202F', ' ').replace('\u00A0', ' ');
+    }
+
+    /**
+     * Arma el texto del catálogo de servicios activos (una línea por servicio con duración y precio)
+     * como base de conocimiento real para el chatbot del salón (Paso 9.1).
+     */
+    public static String formatearCatalogoTexto(List<Servicio> servicios) {
+        if (servicios == null || servicios.isEmpty()) {
+            return "No hay servicios disponibles en este momento.";
+        }
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.of("es", "CO"));
+        symbols.setGroupingSeparator('.');
+        DecimalFormat df = new DecimalFormat("#,##0", symbols);
+
+        return servicios.stream()
+                .map(s -> "- " + s.getNombre() + ": " + s.getDuracionMinutos() + " minutos, $" + df.format(s.getPrecio()))
+                .collect(Collectors.joining("\n"));
     }
 }

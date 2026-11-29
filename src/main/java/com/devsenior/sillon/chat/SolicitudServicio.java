@@ -12,15 +12,17 @@ import com.devsenior.sillon.compartido.ReglaNegocioException;
 public class SolicitudServicio {
 
     private final SolicitudContactoRepository solicitudRepository;
+    private final SolicitudMapper solicitudMapper;
 
-    public SolicitudServicio(SolicitudContactoRepository solicitudRepository) {
+    public SolicitudServicio(SolicitudContactoRepository solicitudRepository, SolicitudMapper solicitudMapper) {
         this.solicitudRepository = solicitudRepository;
+        this.solicitudMapper = solicitudMapper;
     }
 
     @Transactional(readOnly = true)
     public List<SolicitudContactoRespuesta> listarSolicitudes(Long salonId) {
-        return solicitudRepository.findBySalonIdOrderByFechaCreacionDesc(salonId).stream()
-                .map(this::aRespuesta)
+        return solicitudRepository.findBySalonIdOrderByFechaCreacionDescIdDesc(salonId).stream()
+                .map(solicitudMapper::aRespuesta)
                 .toList();
     }
 
@@ -36,18 +38,6 @@ public class SolicitudServicio {
         solicitud.setEstado(EstadoSolicitud.ATENDIDA);
         SolicitudContacto guardada = solicitudRepository.save(solicitud);
 
-        return aRespuesta(guardada);
-    }
-
-    private SolicitudContactoRespuesta aRespuesta(SolicitudContacto s) {
-        return new SolicitudContactoRespuesta(
-                s.getId(),
-                s.getClienteNombre(),
-                s.getClienteContacto(),
-                s.getMensajes(),
-                s.getMotivo(),
-                s.getEstado(),
-                s.getFechaCreacion()
-        );
+        return solicitudMapper.aRespuesta(guardada);
     }
 }

@@ -1,24 +1,27 @@
 package com.devsenior.sillon.chat;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import com.devsenior.sillon.compartido.RecursoNoEncontradoException;
 import com.devsenior.sillon.compartido.ReglaNegocioException;
 import com.devsenior.sillon.salon.Salon;
 
 class SolicitudServicioTest {
+
+    private static final LocalDateTime FECHA_FIJA = LocalDateTime.of(2026, 10, 20, 10, 30);
 
     private SolicitudContactoRepository repository;
     private SolicitudServicio servicio;
@@ -27,7 +30,7 @@ class SolicitudServicioTest {
     @BeforeEach
     void setUp() {
         repository = mock(SolicitudContactoRepository.class);
-        servicio = new SolicitudServicio(repository);
+        servicio = new SolicitudServicio(repository, new SolicitudMapper());
 
         salon = new Salon();
         salon.setId(1L);
@@ -44,9 +47,9 @@ class SolicitudServicioTest {
         s1.setMensajes("Quiero agendar");
         s1.setMotivo(MotivoSolicitud.PEDIDO_POR_IA);
         s1.setEstado(EstadoSolicitud.PENDIENTE);
-        s1.setFechaCreacion(LocalDateTime.now());
+        s1.setFechaCreacion(FECHA_FIJA);
 
-        when(repository.findBySalonIdOrderByFechaCreacionDesc(1L)).thenReturn(List.of(s1));
+        when(repository.findBySalonIdOrderByFechaCreacionDescIdDesc(1L)).thenReturn(List.of(s1));
 
         List<SolicitudContactoRespuesta> resultado = servicio.listarSolicitudes(1L);
 
@@ -66,7 +69,7 @@ class SolicitudServicioTest {
         s.setMensajes("Consulta");
         s.setMotivo(MotivoSolicitud.REGLA_DE_SEGURIDAD);
         s.setEstado(EstadoSolicitud.PENDIENTE);
-        s.setFechaCreacion(LocalDateTime.now());
+        s.setFechaCreacion(FECHA_FIJA);
 
         when(repository.findByIdAndSalonId(20L, 1L)).thenReturn(Optional.of(s));
         when(repository.save(s)).thenReturn(s);

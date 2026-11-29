@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Size;
 
 public record ChatPeticion(
         @NotBlank(message = "El nombre del cliente es obligatorio")
+        @Size(max = 120, message = "El nombre del cliente no puede superar 120 caracteres")
         String clienteNombre,
 
         @NotBlank(message = "El contacto del cliente es obligatorio")
@@ -17,6 +18,5 @@ public record ChatPeticion(
 
         @NotEmpty(message = "El historial no puede estar vacío")
         @Size(max = 20, message = "El historial no puede superar 20 turnos")
-        @Valid
-        List<TurnoPeticion> historial) {
+        List<@Valid TurnoPeticion> historial) {
 }
