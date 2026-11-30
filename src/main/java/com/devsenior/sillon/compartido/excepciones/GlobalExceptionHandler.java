@@ -10,10 +10,18 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.LocalDateTime;
+import java.time.Clock;
 
 // Manejador global de excepciones
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    // Inyección del clock mediante constructor para poder testear la fecha y hora en los tests unitarios
+    private final Clock clock;
+
+    public GlobalExceptionHandler(Clock clock) {
+        this.clock = clock;
+    }
 
 
     // Manejo de la excepcion RecursoNoEncontradoException
@@ -24,7 +32,7 @@ public class GlobalExceptionHandler {
                 404,
                 "ERROR: RECURSO NO ENCONTRADO",
                 ex.getMessage(),
-                LocalDateTime.now()
+                LocalDateTime.now(clock)
         );
         return ResponseEntity.status(404).body(respuesta);
     }
@@ -37,7 +45,7 @@ public class GlobalExceptionHandler {
                 403,
                 "ERROR: ACCIÓN NO PERMITIDA",
                 ex.getMessage(),
-                LocalDateTime.now()
+                LocalDateTime.now(clock)
         );
         return ResponseEntity.status(403).body(respuesta);
     }
@@ -51,7 +59,7 @@ public class GlobalExceptionHandler {
                 403,
                 "ERROR: CREDENCIALES INVÁLIDAS",
                 ex.getMessage(),
-                LocalDateTime.now()
+                LocalDateTime.now(clock)
         );
         return ResponseEntity.status(403).body(respuesta);
     }
@@ -64,7 +72,7 @@ public class GlobalExceptionHandler {
                 400,
                 "ËRROR: FIRMA INVÁLIDA",
                 ex.getMessage(),
-                LocalDateTime.now()
+                LocalDateTime.now(clock)
         );
         return ResponseEntity.status(400).body(respuesta);
     }
@@ -76,7 +84,7 @@ public class GlobalExceptionHandler {
                 402,
                 "ERROR: PAGO REQUERIDO",
                 ex.getMessage(),
-                LocalDateTime.now()
+                LocalDateTime.now(clock)
         );
         return ResponseEntity.status(402).body(respuesta);
     }
@@ -88,7 +96,7 @@ public class GlobalExceptionHandler {
                 402,
                 "ERROR: PASARELA DE PAGO",
                 ex.getMessage(),
-                LocalDateTime.now()
+                LocalDateTime.now(clock)
         );
         return ResponseEntity.status(502).body(respuesta);
     }
@@ -100,7 +108,7 @@ public class GlobalExceptionHandler {
                 409,
                 "ERROR: REGLA DE NEGOCIO",
                 ex.getMessage(),
-                LocalDateTime.now()
+                LocalDateTime.now(clock)
         );
         return ResponseEntity.status(409).body(respuesta);
     }
@@ -112,7 +120,7 @@ public class GlobalExceptionHandler {
                 503,
                 "ERROR: SERVICIO NO DISPONIBLE",
                 ex.getMessage(),
-                LocalDateTime.now()
+                LocalDateTime.now(clock)
         );
         return ResponseEntity.status(503).body(respuesta);
     }
@@ -126,7 +134,7 @@ public class GlobalExceptionHandler {
                 400,
                 "ERROR: JSON MAL FORMADO",
                 ex.getMessage(),
-                LocalDateTime.now()
+                LocalDateTime.now(clock)
         );
         return ResponseEntity.status(400).body(respuesta);
     }
@@ -138,7 +146,7 @@ public class GlobalExceptionHandler {
                 400,
                 "ERROR: PARAMETRO OBLIGATORIO FALTANTE",
                 ex.getMessage(),
-                LocalDateTime.now()
+                LocalDateTime.now(clock)
         );
         return ResponseEntity.status(400).body(respuesta);
     }
@@ -150,7 +158,7 @@ public class GlobalExceptionHandler {
                 400,
                 "ERROR: PARAMETRO CON TIPO INVALIDO",
                 ex.getMessage(),
-                LocalDateTime.now()
+                LocalDateTime.now(clock)
         );
         return ResponseEntity.status(400).body(respuesta);
     }
@@ -165,7 +173,7 @@ public class GlobalExceptionHandler {
                         .map(error -> error.getDefaultMessage())
                         .reduce((msg1, msg2) -> msg1 + "; " + msg2)
                         .orElse("Error de validación desconocido"),
-                LocalDateTime.now()
+                LocalDateTime.now(clock)
         );
         return ResponseEntity.status(400).body(respuesta);
     }
@@ -178,7 +186,7 @@ public class GlobalExceptionHandler {
                 500,
                 "ERROR: EXCEPCIÓN GENERAL",
                 ex.getMessage(),
-                LocalDateTime.now()
+                LocalDateTime.now(clock)
         );
         return ResponseEntity.status(500).body(respuesta);
     }
