@@ -10,9 +10,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import com.devsenior.sillon.compartido.FirmaInvalidaException;
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 
+@Tag(name = "7. Pagos")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/pagos")
 public class PagoController {

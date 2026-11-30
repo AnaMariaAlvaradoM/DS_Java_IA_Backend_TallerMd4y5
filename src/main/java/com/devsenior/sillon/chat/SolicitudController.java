@@ -10,8 +10,13 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 
+@Tag(name = "8. Solicitudes")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/solicitudes")
 public class SolicitudController {
