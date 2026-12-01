@@ -10,7 +10,7 @@ COPY src ./src
 RUN mvn -B -DskipTests package
 
 # Etapa 2: ejecución con Java 25
-FROM eclipse-temurin:25-jre
+FROM container-registry.oracle.com/graalvm/jdk:25
 
 WORKDIR /app
 
