@@ -19,4 +19,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     @EntityGraph(attributePaths = "servicios")
     List<Usuario> findBySalonIdAndRol(Long salonId, Rol rol);
+
+    @EntityGraph(attributePaths = "servicios")
+    Optional<Usuario> findByIdAndSalonIdAndRol(Long id, Long salonId, Rol rol);
 }
