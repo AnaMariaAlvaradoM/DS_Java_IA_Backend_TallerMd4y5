@@ -30,6 +30,15 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
     );
 
     @EntityGraph(attributePaths = {"cliente", "estilista", "servicio"})
+    List<Cita> findBySalonIdAndEstilistaIdAndEstadoInAndInicioBetweenOrderByInicioAsc(
+            Long salonId,
+            Long estilistaId,
+            Collection<EstadoCita> estados,
+            LocalDateTime desde,
+            LocalDateTime hasta
+    );
+
+    @EntityGraph(attributePaths = {"cliente", "estilista", "servicio"})
     @Query("""
             SELECT c FROM Cita c
             WHERE c.salon.id = :salonId
