@@ -56,6 +56,6 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
             @Param("fin") LocalDateTime fin
     );
 
-    @EntityGraph(attributePaths = {"cliente", "estilista", "servicio"})
+    @EntityGraph(attributePaths = {"salon", "cliente", "estilista", "servicio"})
     Optional<Cita> findByIdAndSalonId(Long id, Long salonId);
 }

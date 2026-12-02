@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import com.devsenior.sillon.cita.dto.CitaRequest;
 import com.devsenior.sillon.cita.dto.CitaResponse;
+import com.devsenior.sillon.cita.dto.DatosCitaVerificada;
 import com.devsenior.sillon.cliente.Cliente;
 import com.devsenior.sillon.cliente.ClienteService;
 import com.devsenior.sillon.compartido.excepcion.AccesoDenegadoException;
@@ -280,6 +281,52 @@ class CitaServiceTest {
         assertEquals(100L, resultado.get(0).id());
         verify(citaRepository).findBySalonIdAndEstilistaIdAndInicioBetweenOrderByInicioAsc(1L, 20L, desde, hasta);
         verify(citaRepository, never()).findBySalonIdAndInicioBetweenOrderByInicioAsc(any(), any(), any());
+    }
+
+    @Test
+    void obtieneDatosParaRecordatorioEnCitaPendienteOConfirmada() {
+        Salon salon = crearSalon(1L);
+        salon.setNombre("Barbería La Navaja");
+        salon.setDireccion("Calle 10 # 43-20");
+        salon.setCiudad("Medellín");
+        Servicio servicio = crearServicio(10L, "Corte clásico", 45, 35000, true, salon);
+        Usuario estilista = crearEstilista(20L, "Ana", true, salon, Set.of(servicio));
+        Cliente cliente = crearCliente(30L, "Luis", "3001112233", salon);
+
+        Cita pendiente = crearCita(100L, EstadoCita.PENDIENTE, salon, cliente, estilista, servicio);
+        when(citaRepository.findByIdAndSalonId(100L, 1L)).thenReturn(Optional.of(pendiente));
+
+        DatosCitaVerificada datos = citaService.obtenerCitaParaRecordatorio(1L, 100L);
+
+        assertEquals(100L, datos.citaId());
+        assertEquals("Barbería La Navaja", datos.salonNombre());
+        assertEquals("Calle 10 # 43-20", datos.salonDireccion());
+        assertEquals("Medellín", datos.salonCiudad());
+        assertEquals("Luis", datos.clienteNombre());
+        assertEquals("3001112233", datos.clienteTelefono());
+        assertEquals("Corte clásico", datos.servicioNombre());
+        assertEquals(45, datos.duracionMinutos());
+        assertEquals("Ana", datos.estilistaNombre());
+        assertEquals(35000, datos.precio());
+    }
+
+    @Test
+    void rechazaDatosParaRecordatorioCuandoCitaNoExisteOEstaEnEstadoFinal() {
+        when(citaRepository.findByIdAndSalonId(999L, 1L)).thenReturn(Optional.empty());
+        assertThrows(RecursoNoEncontradoException.class, () -> citaService.obtenerCitaParaRecordatorio(1L, 999L));
+
+        Salon salon = crearSalon(1L);
+        Servicio servicio = crearServicio(10L, "Corte", 30, 30000, true, salon);
+        Usuario estilista = crearEstilista(20L, "Ana", true, salon, Set.of(servicio));
+        Cliente cliente = crearCliente(30L, "Luis", "3001112233", salon);
+
+        Cita completada = crearCita(101L, EstadoCita.COMPLETADA, salon, cliente, estilista, servicio);
+        when(citaRepository.findByIdAndSalonId(101L, 1L)).thenReturn(Optional.of(completada));
+        assertThrows(ConflictoException.class, () -> citaService.obtenerCitaParaRecordatorio(1L, 101L));
+
+        Cita cancelada = crearCita(102L, EstadoCita.CANCELADA, salon, cliente, estilista, servicio);
+        when(citaRepository.findByIdAndSalonId(102L, 1L)).thenReturn(Optional.of(cancelada));
+        assertThrows(ConflictoException.class, () -> citaService.obtenerCitaParaRecordatorio(1L, 102L));
     }
 
     private Salon crearSalon(Long id) {

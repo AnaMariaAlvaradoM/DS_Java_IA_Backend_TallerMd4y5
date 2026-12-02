@@ -3,6 +3,7 @@ package com.devsenior.sillon.cita;
 import com.devsenior.sillon.cita.dto.CambiarEstadoCitaRequest;
 import com.devsenior.sillon.cita.dto.CitaRequest;
 import com.devsenior.sillon.cita.dto.CitaResponse;
+import com.devsenior.sillon.cita.dto.RecordatorioResponse;
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
@@ -20,16 +21,18 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Endpoints protegidos para agendar citas, consultar la agenda diaria y cambiar estados.
+ * Endpoints protegidos para agendar citas, consultar la agenda diaria, cambiar estados y generar recordatorios.
  */
 @RestController
 @RequestMapping("/api/citas")
 public class CitaController {
 
     private final CitaService citaService;
+    private final RecordatorioService recordatorioService;
 
-    public CitaController(CitaService citaService) {
+    public CitaController(CitaService citaService, RecordatorioService recordatorioService) {
         this.citaService = citaService;
+        this.recordatorioService = recordatorioService;
     }
 
     @PostMapping
@@ -56,5 +59,13 @@ public class CitaController {
             @Valid @RequestBody CambiarEstadoCitaRequest request
     ) {
         return ResponseEntity.ok(citaService.cambiarEstado(principal, id, request.estado()));
+    }
+
+    @PostMapping("/{id}/recordatorio")
+    public ResponseEntity<RecordatorioResponse> generarRecordatorio(
+            @AuthenticationPrincipal UsuarioPrincipal principal,
+            @PathVariable Long id
+    ) {
+        return ResponseEntity.ok(recordatorioService.generarRecordatorio(principal.getSalonId(), id));
     }
 }

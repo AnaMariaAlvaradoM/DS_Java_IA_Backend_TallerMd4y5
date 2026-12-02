@@ -2,6 +2,7 @@ package com.devsenior.sillon.cita;
 
 import com.devsenior.sillon.cita.dto.CitaRequest;
 import com.devsenior.sillon.cita.dto.CitaResponse;
+import com.devsenior.sillon.cita.dto.DatosCitaVerificada;
 import com.devsenior.sillon.cliente.Cliente;
 import com.devsenior.sillon.cliente.ClienteService;
 import com.devsenior.sillon.compartido.excepcion.AccesoDenegadoException;
@@ -195,5 +196,31 @@ public class CitaService {
         cita.setFechaActualizacion(LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS));
         Cita actualizada = citaRepository.saveAndFlush(cita);
         return citaMapper.aRespuesta(actualizada);
+    }
+
+    @Transactional(readOnly = true)
+    public DatosCitaVerificada obtenerCitaParaRecordatorio(Long salonId, Long citaId) {
+        Cita cita = citaRepository.findByIdAndSalonId(citaId, salonId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Cita no encontrada"));
+
+        if (cita.getEstado() != EstadoCita.PENDIENTE && cita.getEstado() != EstadoCita.CONFIRMADA) {
+            throw new ConflictoException(
+                    "Solo se pueden generar recordatorios para citas pendientes o confirmadas"
+            );
+        }
+
+        return new DatosCitaVerificada(
+                cita.getId(),
+                cita.getSalon().getNombre(),
+                cita.getSalon().getDireccion(),
+                cita.getSalon().getCiudad(),
+                cita.getCliente().getNombre(),
+                cita.getCliente().getTelefono(),
+                cita.getServicio().getNombre(),
+                cita.getServicio().getDuracionMinutos(),
+                cita.getEstilista().getNombre(),
+                cita.getInicio(),
+                cita.getPrecio()
+        );
     }
 }
