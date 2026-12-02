@@ -44,6 +44,7 @@ class ManejadorExcepcionesTest {
         verificarExcepcionPropia(new RecursoNoEncontradoException("Salón no encontrado"), HttpStatus.NOT_FOUND);
         verificarExcepcionPropia(new ConflictoException("Horario cruzado"), HttpStatus.CONFLICT);
         verificarExcepcionPropia(new PasarelaException("Error en Stripe"), HttpStatus.BAD_GATEWAY);
+        verificarExcepcionPropia(new ServicioNoDisponibleException("IA no disponible"), HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     @Test
