@@ -33,4 +33,12 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
             LocalDateTime inicioDia,
             LocalDateTime inicioDiaSiguiente
     );
+
+    List<Cita> findBySalonIdAndEstilistaIdAndEstadoInAndInicioGreaterThanEqualAndInicioLessThanOrderByInicioAsc(
+            Long salonId,
+            Long estilistaId,
+            Collection<EstadoCita> estados,
+            LocalDateTime inicioDia,
+            LocalDateTime inicioDiaSiguiente
+    );
 }

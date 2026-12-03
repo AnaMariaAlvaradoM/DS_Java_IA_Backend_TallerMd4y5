@@ -148,6 +148,43 @@ class CitaServiceTest {
     }
 
     @Test
+    void reservarEnLineaPorSlugDebeGuardarPendienteConOrigenEnLinea() {
+        salon.setSlug("salon-central");
+        LocalDateTime inicio = LocalDateTime.of(2026, 12, 10, 10, 0);
+        SolicitudCita solicitud = new SolicitudCita(
+                "Laura Ruiz", "+57 300 111 2233", 10L, 20L, inicio, null);
+
+        when(salonRepository.findBySlug("salon-central")).thenReturn(Optional.of(salon));
+        when(servicioRepository.findByIdAndSalonId(10L, 1L)).thenReturn(Optional.of(servicio));
+        when(usuarioRepository.findByIdAndSalonIdAndRol(20L, 1L, Rol.ESTILISTA)).thenReturn(Optional.of(estilista));
+        when(citaRepository.existsBySalonIdAndEstilistaIdAndEstadoInAndInicioLessThanAndFinGreaterThan(
+                1L, 20L, List.of(EstadoCita.PENDIENTE, EstadoCita.CONFIRMADA), inicio.plusMinutes(45), inicio))
+                .thenReturn(false);
+        when(clienteService.buscarOCrear(salon, "Laura Ruiz", "+57 300 111 2233")).thenReturn(cliente);
+        when(citaRepository.save(any(Cita.class))).thenAnswer(inv -> {
+            Cita c = inv.getArgument(0);
+            c.setId(200L);
+            return c;
+        });
+
+        RespuestaCita respuesta = citaService.reservarEnLineaPorSlug("salon-central", solicitud);
+
+        assertEquals(200L, respuesta.id());
+        assertEquals(EstadoCita.PENDIENTE, respuesta.estado());
+        assertEquals(OrigenCita.EN_LINEA, respuesta.origen());
+    }
+
+    @Test
+    void reservarEnLineaPorSlugInexistenteDebeLanzar404() {
+        SolicitudCita solicitud = new SolicitudCita(
+                "Laura Ruiz", "+57 300 111 2233", 10L, 20L, LocalDateTime.of(2026, 12, 10, 10, 0), null);
+        when(salonRepository.findBySlug("no-existe")).thenReturn(Optional.empty());
+
+        assertThrows(RecursoNoEncontradoException.class,
+                () -> citaService.reservarEnLineaPorSlug("no-existe", solicitud));
+    }
+
+    @Test
     void reservarEnLineaDebeGuardarPendienteConOrigenEnLinea() {
         LocalDateTime inicio = LocalDateTime.of(2026, 12, 10, 11, 0);
         SolicitudCita solicitud = new SolicitudCita(

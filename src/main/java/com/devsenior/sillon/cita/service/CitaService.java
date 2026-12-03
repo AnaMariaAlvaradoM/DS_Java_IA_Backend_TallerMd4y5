@@ -77,6 +77,13 @@ public class CitaService {
         return agendar(salon, solicitud, EstadoCita.PENDIENTE, OrigenCita.EN_LINEA);
     }
 
+    @Transactional
+    public RespuestaCita reservarEnLineaPorSlug(String slug, SolicitudCita solicitud) {
+        Salon salon = salonRepository.findBySlug(slug)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Salón no encontrado."));
+        return agendar(salon, solicitud, EstadoCita.PENDIENTE, OrigenCita.EN_LINEA);
+    }
+
     @Transactional(readOnly = true)
     public List<RespuestaCita> listarPorDia(Long salonId, Long usuarioId, Rol rol, LocalDate fecha) {
         if (salonId == null) {

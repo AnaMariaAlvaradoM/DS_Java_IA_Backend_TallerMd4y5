@@ -207,3 +207,34 @@ Catálogo/reservas públicas por slug, recordatorios con IA y chatbot.
 - [ ] Cita en pasado, domingo cerrado, después del cierre o con estilista que no ofrece el servicio devuelve `409`.
 - [ ] Confirmar una cita devuelve `fechaActualizacion` posterior a `fechaCreacion`; pasar `CONFIRMADA → PENDIENTE` devuelve `409`.
 - [ ] Un estilista recibe `404` al tocar cita de otro estilista, `403` al intentar cancelar la suya y `200` al marcarla `COMPLETADA`.
+
+---
+
+# SPEC · Sillón · Fase 5: la cara pública del salón
+
+## Problema
+Los clientes finales necesitan ver servicios, consultar horarios realmente libres y reservar en línea sin crear cuenta ni acceder a información privada del salón.
+
+## Objetivo de la fase 5
+Exponer los endpoints públicos por `slug` para catálogo, disponibilidad calculada en Java y reservas en línea.
+
+## Fuera de alcance (llega después)
+Chatbot público, pagos con Stripe e integración con IA.
+
+## Reglas de negocio
+1. El catálogo público busca el salón por `slug` (`404` si no existe) y expone solo servicios activos y estilistas activos con sus `servicioIds`, además del horario en texto legible. Nunca expone correos ni contraseñas.
+2. La disponibilidad requiere los tres parámetros (`servicioId`, `estilistaId`, `fecha` → `400` si falta alguno) y delega el cálculo a `ReglasAgenda` usando las citas que ocupan agenda ese día.
+3. La reserva en línea reutiliza el mismo método de agendar de la Fase 4, creando la cita en estado `PENDIENTE` y origen `EN_LINEA`.
+
+## Endpoints
+
+| Método | Ruta | Rol | Request / Query | Respuesta |
+|---|---|---|---|---|
+| GET | `/api/publico/salones/{slug}` | Público | — | `200`: `nombre`, `slug`, `ciudad`, `direccion`, `telefono`, `horario`, `servicios` (activos), `estilistas` (`id`, `nombre`, `servicioIds`) · `404` |
+| GET | `/api/publico/salones/{slug}/disponibilidad` | Público | `?servicioId=&estilistaId=&fecha=` | `200`: `fecha`, `servicio`, `estilista`, `duracionMinutos`, `horariosLibres` · `400` · `404` · `409` |
+| POST | `/api/publico/salones/{slug}/reservas` | Público | Igual que `POST /api/citas` | `201`: cita (`PENDIENTE`, `EN_LINEA`) · `400` · `404` · `409` |
+
+## Criterios de aceptación
+- [ ] El JSON de `GET /api/publico/salones/{slug}` no contiene ningún `"@"`.
+- [ ] Tras reservar un corte de 45 min a las `10:00`, la disponibilidad excluye `9:30`, `10:00` y `10:30`, e incluye `11:00`.
+- [ ] Intentar agendar desde el salón a las `10:30` con el mismo estilista devuelve `409`.
