@@ -119,3 +119,91 @@ Servicios, estilistas, clientes, citas, rutas públicas de reserva, Stripe e IA.
 - [ ] `GET /api/salon` sin token devuelve `401` con el formato único de error.
 - [ ] Configurar `horaApertura` posterior a `horaCierre` devuelve `409`.
 - [ ] Un `DUENO` en `GET /api/admin/salones` recibe `403` con el formato único de error.
+
+---
+
+# SPEC · Sillón · Fase 3: catálogo y equipo
+
+## Problema
+El dueño necesita definir su catálogo de servicios, registrar a sus estilistas con los servicios que dominan y consultar los clientes de su salón, aplicando los límites de su plan.
+
+## Objetivo de la fase 3
+Implementar CRUD de servicios, creación y listado de estilistas con relación muchos a muchos y límite del plan `GRATIS`, y entidad/listado de clientes.
+
+## Fuera de alcance (llega después)
+Citas, agenda, disponibilidad, portal público, pagos e IA.
+
+## Reglas de negocio
+1. Un servicio dura entre `15` y `480` minutos y cuesta un entero mayor que `0` (`400` si no). Si `activo` no llega, es `true`.
+2. Toda consulta de servicio por `id` filtra por `id` y `salonId` a la vez (de otro salón → `404`).
+3. `Usuario` incorpora relación `@ManyToMany` con `Servicio` (`estilista_servicios`) y un método para verificar si ofrece un servicio.
+4. Orden de validaciones al crear estilista:
+   1. Límite del plan: en `GRATIS`, crear el 3.º estilista responde `402` (en `PRO` no hay límite).
+   2. Correo único en toda la plataforma (`409`).
+   3. Todos los `servicioIds` (mínimo 1) existen y pertenecen al mismo salón (`404`).
+5. `Cliente` tiene restricción única por `(salon_id, telefono)`. El método "buscar o crear" normaliza el teléfono dejando solo dígitos y `+`. El listado es solo lectura.
+
+### Orden de validación al crear un estilista (`POST /api/estilistas`)
+
+1. **Límite del plan (`402`):** Si el salón está en plan `GRATIS` y ya cuenta con 2 estilistas, se rechaza la creación. En plan `PRO` no hay límite.
+2. **Correo único (`409`):** Se verifica que el correo (normalizado en minúsculas y sin espacios) no exista en toda la plataforma.
+3. **Servicios del salón (`404`):** Se verifica que todos los `servicioIds` enviados existan y pertenezcan al mismo salón del usuario autenticado.
+
+**Justificación del orden:**
+El límite del plan se valida primero porque es una restricción comercial previa: no tiene sentido consultar la unicidad del correo ni verificar servicios en la base de datos si el salón no tiene permiso para agregar más personal, y evita frustrar al dueño pidiéndole corregir datos cuando igualmente requiere actualizar a `PRO`.
+
+
+## Endpoints
+
+| Método | Ruta | Rol | Request | Respuesta |
+|---|---|---|---|---|
+| POST | `/api/servicios` | `DUENO` | `nombre` (máx. 80), `descripcion` (opc., máx. 300), `duracionMinutos` (15-480), `precio` (>0), `activo` (opc.) | `201`: `id`, `nombre`, `descripcion`, `duracionMinutos`, `precio`, `activo` · `400` |
+| GET | `/api/servicios` | `DUENO`, `ESTILISTA` | — | `200`: lista de servicios del salón |
+| PUT | `/api/servicios/{id}` | `DUENO` | Igual que POST | `200` · `400` · `404` |
+| POST | `/api/estilistas` | `DUENO` | `nombre`, `email`, `password` (8 a 72), `servicioIds` (mín. 1) | `201`: `id`, `nombre`, `email`, `activo`, `servicios` (nombres) · `400` · `402` · `404` · `409` |
+| GET | `/api/estilistas` | `DUENO` | — | `200`: lista de estilistas del salón |
+| GET | `/api/clientes` | `DUENO` | — | `200`: lista con `id`, `nombre`, `telefono` del salón |
+
+## Criterios de aceptación
+- [ ] Servicio de 5 minutos o precio negativo devuelve `400`; editar servicio de otro salón devuelve `404`.
+- [ ] Crear 1.º y 2.º estilista en `GRATIS` devuelve `201`; el 3.º devuelve `402`.
+- [ ] Asignar un `servicioId` de otro salón a un estilista devuelve `404`.
+
+---
+
+# SPEC · Sillón · Fase 4: la agenda
+
+## Problema
+Agendar manualmente provoca citas cruzadas, reservas fuera de horario y falta de trazabilidad sobre el estado real de cada atención.
+
+## Objetivo de la fase 4
+Implementar la entidad `Cita`, la máquina de estados, `ReglasAgenda` sin dependencias de BD y los endpoints internos de agenda con permisos por rol.
+
+## Fuera de alcance (llega después)
+Catálogo/reservas públicas por slug, recordatorios con IA y chatbot.
+
+## Reglas de negocio
+1. `EstadoCita` (`PENDIENTE`, `CONFIRMADA`, `COMPLETADA`, `CANCELADA`, `NO_ASISTIO`) encapsula `puedeCambiarA(destino)` y `ocupaAgenda()` (`PENDIENTE` y `CONFIRMADA`).
+   - Transiciones válidas: `PENDIENTE → CONFIRMADA | CANCELADA`; `CONFIRMADA → COMPLETADA | CANCELADA | NO_ASISTIO`. Las demás son finales (`409`).
+2. `OrigenCita`: `SALON` (nace `CONFIRMADA`) y `EN_LINEA` (nace `PENDIENTE`).
+3. `ReglasAgenda` (sin BD):
+   - Valida día habilitado (domingo solo si `abreDomingos`), mismo día y dentro de `[horaApertura, horaCierre]` (`409`).
+   - Calcula horarios libres cada `intervaloMinutos` donde el servicio cabe antes del cierre, sin cruces y nunca en el pasado.
+   - Regla de cruce: `inicioA < finB && finA > inicioB` (citas contiguas no se cruzan).
+4. Método único de agendar en orden estricto: (1) servicio del salón y activo, (2) estilista del salón, activo y ofrece el servicio, (3) calcula `fin = inicio + duracionMinutos`, (4) no está en el pasado (`Clock`), (5) cumple horario, (6) sin cruces en estados que ocupan agenda, (7) busca/crea cliente, congela precio del servicio y guarda.
+5. Permisos en agenda: el estilista solo ve sus citas en `GET /api/citas`; en `PATCH` solo modifica las suyas (cita de otro estilista → `404`) y solo hacia `COMPLETADA` o `NO_ASISTIO` (otro estado → `403`). Guardar cambio de estado con `saveAndFlush` para reflejar `fechaActualizacion`.
+
+## Endpoints
+
+| Método | Ruta | Rol | Request / Query | Respuesta |
+|---|---|---|---|---|
+| POST | `/api/citas` | `DUENO` | `clienteNombre`, `clienteTelefono` (7 a 30), `servicioId`, `estilistaId`, `inicio`, `nota` (opc., máx. 300) | `201`: cita (`CONFIRMADA`, `SALON`) · `400` · `404` · `409` |
+| GET | `/api/citas` | `DUENO`, `ESTILISTA` | `?fecha=` (opc., defecto hoy Colombia) | `200`: citas del día ordenadas por hora |
+| PATCH | `/api/citas/{id}/estado` | `DUENO`, `ESTILISTA` | `estado` | `200`: cita actualizada · `400` · `403` · `404` · `409` |
+
+*Objeto Cita:* `id`, `inicio`, `fin`, `estado`, `origen`, `precio`, `servicioId`, `servicioNombre`, `estilistaId`, `estilistaNombre`, `clienteNombre`, `clienteTelefono`, `nota`, `fechaCreacion`, `fechaActualizacion`.
+
+## Criterios de aceptación
+- [ ] Cita en pasado, domingo cerrado, después del cierre o con estilista que no ofrece el servicio devuelve `409`.
+- [ ] Confirmar una cita devuelve `fechaActualizacion` posterior a `fechaCreacion`; pasar `CONFIRMADA → PENDIENTE` devuelve `409`.
+- [ ] Un estilista recibe `404` al tocar cita de otro estilista, `403` al intentar cancelar la suya y `200` al marcarla `COMPLETADA`.

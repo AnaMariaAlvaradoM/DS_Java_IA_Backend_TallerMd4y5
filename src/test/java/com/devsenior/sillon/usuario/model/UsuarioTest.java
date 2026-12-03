@@ -1,9 +1,13 @@
 package com.devsenior.sillon.usuario.model;
 
 import com.devsenior.sillon.salon.model.Salon;
+import com.devsenior.sillon.servicio.model.Servicio;
 import org.junit.jupiter.api.Test;
 
+import java.util.Set;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -38,5 +42,20 @@ class UsuarioTest {
         assertTrue(admin.isActivo());
         assertEquals(Rol.ADMIN, admin.getRol());
         assertNull(admin.getSalon());
+    }
+
+    @Test
+    void ofreceServicioDebeResponderTrueSiEstaAsignadoYFalseSiNo() {
+        Servicio corte = new Servicio();
+        corte.setId(10L);
+        corte.setNombre("Corte");
+
+        Usuario estilista = new Usuario();
+        estilista.setRol(Rol.ESTILISTA);
+        estilista.setServicios(Set.of(corte));
+
+        assertTrue(estilista.ofreceServicio(10L));
+        assertFalse(estilista.ofreceServicio(99L));
+        assertFalse(estilista.ofreceServicio(null));
     }
 }

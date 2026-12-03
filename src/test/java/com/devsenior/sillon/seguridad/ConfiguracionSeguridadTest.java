@@ -12,6 +12,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Clock;
@@ -21,6 +22,7 @@ import java.time.ZoneId;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -88,6 +90,22 @@ class ConfiguracionSeguridadTest {
                 .andExpect(jsonPath("$.codigo").value(403));
     }
 
+    @Test
+    void estilistaPuedeListarServiciosPeroRecibe403AlCrearOEditar() throws Exception {
+        UsuarioPrincipal estilista = new UsuarioPrincipal(3L, 10L, "estilista@sillon.co", "hash", Rol.ESTILISTA, true);
+
+        mockMvc.perform(get("/api/servicios").with(user(estilista)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/servicios").with(user(estilista)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value(403));
+
+        mockMvc.perform(put("/api/servicios/1").with(user(estilista)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value(403));
+    }
+
     @TestConfiguration
     static class ConfiguracionRelojPrueba {
         @Bean
@@ -126,6 +144,21 @@ class ConfiguracionSeguridadTest {
 
         @GetMapping("/api/admin/salones")
         String admin() {
+            return "ok";
+        }
+
+        @GetMapping("/api/servicios")
+        String listarServicios() {
+            return "ok";
+        }
+
+        @PostMapping("/api/servicios")
+        String crearServicio() {
+            return "ok";
+        }
+
+        @PutMapping("/api/servicios/1")
+        String actualizarServicio() {
             return "ok";
         }
     }

@@ -1,10 +1,13 @@
 package com.devsenior.sillon.usuario.model;
 
 import com.devsenior.sillon.salon.model.Salon;
+import com.devsenior.sillon.servicio.model.Servicio;
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "usuarios")
@@ -33,6 +36,14 @@ public class Usuario {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "salon_id")
     private Salon salon;
+
+    @ManyToMany
+    @JoinTable(
+            name = "estilista_servicios",
+            joinColumns = @JoinColumn(name = "estilista_id"),
+            inverseJoinColumns = @JoinColumn(name = "servicio_id")
+    )
+    private Set<Servicio> servicios = new LinkedHashSet<>();
 
     @CreationTimestamp
     @Column(name = "fecha_creacion", nullable = false, updatable = false)
@@ -100,5 +111,24 @@ public class Usuario {
 
     public void setFechaCreacion(LocalDateTime fechaCreacion) {
         this.fechaCreacion = fechaCreacion;
+    }
+
+    public Set<Servicio> getServicios() {
+        return servicios;
+    }
+
+    public void setServicios(Set<Servicio> servicios) {
+        this.servicios = servicios != null ? servicios : new LinkedHashSet<>();
+    }
+
+    /**
+     * Indica si el estilista tiene asignado el servicio indicado.
+     */
+    public boolean ofreceServicio(Long servicioId) {
+        if (servicioId == null || servicios == null) {
+            return false;
+        }
+        return servicios.stream()
+                .anyMatch(servicio -> servicioId.equals(servicio.getId()));
     }
 }

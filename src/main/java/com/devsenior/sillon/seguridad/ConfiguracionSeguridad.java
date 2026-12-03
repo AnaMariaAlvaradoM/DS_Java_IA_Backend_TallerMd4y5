@@ -2,6 +2,7 @@ package com.devsenior.sillon.seguridad;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -49,6 +50,14 @@ public class ConfiguracionSeguridad {
                         ).permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/salon/**").hasRole("DUENO")
+                        .requestMatchers("/api/estilistas/**").hasRole("DUENO")
+                        .requestMatchers("/api/clientes/**").hasRole("DUENO")
+                        .requestMatchers(HttpMethod.GET, "/api/servicios").hasAnyRole("DUENO", "ESTILISTA")
+                        .requestMatchers(HttpMethod.POST, "/api/servicios").hasRole("DUENO")
+                        .requestMatchers(HttpMethod.PUT, "/api/servicios/**").hasRole("DUENO")
+                        .requestMatchers(HttpMethod.POST, "/api/citas").hasRole("DUENO")
+                        .requestMatchers(HttpMethod.GET, "/api/citas").hasAnyRole("DUENO", "ESTILISTA")
+                        .requestMatchers(HttpMethod.PATCH, "/api/citas/*/estado").hasAnyRole("DUENO", "ESTILISTA")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(filtroAutenticacionJwt, UsernamePasswordAuthenticationFilter.class)
