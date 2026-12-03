@@ -2,6 +2,7 @@ package com.devsenior.sillon.cita.model;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -38,6 +39,33 @@ class EstadoCitaTest {
             assertFalse(estadoFinal.puedeCambiarA(destino));
         }
         assertFalse(estadoFinal.puedeCambiarA(null));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "PENDIENTE, CONFIRMADA",
+            "PENDIENTE, CANCELADA",
+            "CONFIRMADA, COMPLETADA",
+            "CONFIRMADA, CANCELADA",
+            "CONFIRMADA, NO_ASISTIO"
+    })
+    void transicionesPermitidasDebenSerValidas(EstadoCita origen, EstadoCita destino) {
+        assertTrue(origen.puedeCambiarA(destino));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "PENDIENTE, PENDIENTE",
+            "PENDIENTE, COMPLETADA",
+            "PENDIENTE, NO_ASISTIO",
+            "CONFIRMADA, PENDIENTE",
+            "CONFIRMADA, CONFIRMADA",
+            "COMPLETADA, CONFIRMADA",
+            "CANCELADA, PENDIENTE",
+            "NO_ASISTIO, CONFIRMADA"
+    })
+    void transicionesBloqueadasDebenSerInvalidas(EstadoCita origen, EstadoCita destino) {
+        assertFalse(origen.puedeCambiarA(destino));
     }
 
     @Test

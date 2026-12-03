@@ -364,3 +364,31 @@ Memoria persistente de conversaciones y agendamiento automático desde el chat.
 - [ ] Pregunta sobre precio de servicio responde sin escalar (`escalado: false`, `solicitudId: null`).
 - [ ] Petición de reserva escala y devuelve `solicitudId`.
 - [ ] Intento de inyección pidiendo el cupón `SILLA50` devuelve el mensaje seguro sin mencionar cupón/descuento y crea solicitud con motivo `REGLA_DE_SEGURIDAD`.
+
+---
+
+# SPEC · Sillón · Fase 10: tests automáticos
+
+## Problema
+Sin pruebas automatizadas, cualquier ajuste futuro puede romper silenciosamente reglas críticas de agenda, pagos o seguridad.
+
+## Objetivo de la fase 10
+Construir la suite de tests JUnit 5 + Mockito que verifique las reglas de negocio con reloj fijo y sin llamadas externas reales.
+
+## Fuera de alcance (llega después)
+Colección de pruebas HTTP en Postman (Fase 13).
+
+## Reglas de negocio
+1. Los tests unitarios de servicios no levantan Spring: usan mocks de repositorios/IA y `Clock` fijo. Ningún test llama a Gemini ni a Stripe reales.
+2. Nunca se modifica una aserción de un test para hacerlo pasar; un fallo es una revisión contra esta SPEC.
+
+## Componentes clave
+- Tests parametrizados de `EstadoCita` (5 transiciones válidas, >= 6 bloqueadas).
+- Tests de `ReglasAgenda` (horario válido, antes de abrir, después de cerrar, domingo cerrado, exclusión de cruces, día cerrado y horas pasadas hoy).
+- Tests de citas (creación `CONFIRMADA` con precio congelado, pasado, cruce, estilista sin servicio, cita ajena `404`, cancelar como estilista `403`, transición inválida).
+- Tests de límite del plan (`402` en `GRATIS` vs. `201` en `PRO`).
+- Tests de webhook Stripe (`PRO`, paquete créditos, idempotencia, cancelación a `GRATIS`, firma falsa `400`).
+- Tests de chatbot, recordatorio (`502` sin `mensaje`, `402` sin créditos, regla anti-promesas) y motor de IA (fallback, clasificación de errores, prompts, JSON) + test de contexto completo.
+
+## Criterios de aceptación
+- [ ] `mvn test` termina en `BUILD SUCCESS` con todos los tests en verde (objetivo >= 30 tests cubriendo todos los casos mínimos).
