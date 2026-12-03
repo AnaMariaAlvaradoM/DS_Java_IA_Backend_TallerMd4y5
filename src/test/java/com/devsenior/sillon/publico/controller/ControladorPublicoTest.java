@@ -1,5 +1,8 @@
 package com.devsenior.sillon.publico.controller;
 
+import com.devsenior.sillon.chat.dto.RespuestaChat;
+import com.devsenior.sillon.chat.dto.SolicitudChat;
+import com.devsenior.sillon.chat.service.ChatbotService;
 import com.devsenior.sillon.cita.dto.RespuestaCita;
 import com.devsenior.sillon.cita.dto.SolicitudCita;
 import com.devsenior.sillon.cita.model.EstadoCita;
@@ -8,6 +11,7 @@ import com.devsenior.sillon.cita.service.CitaService;
 import com.devsenior.sillon.compartido.excepcion.ManejadorExcepcionesGlobal;
 import com.devsenior.sillon.compartido.excepcion.RecursoNoEncontradoException;
 import com.devsenior.sillon.compartido.excepcion.ReglaDeNegocioException;
+import com.devsenior.sillon.ia.dto.FacturaIA;
 import com.devsenior.sillon.publico.dto.RespuestaCatalogoPublico;
 import com.devsenior.sillon.publico.dto.RespuestaDisponibilidad;
 import com.devsenior.sillon.publico.dto.RespuestaEstilistaPublico;
@@ -29,6 +33,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -69,6 +74,9 @@ class ControladorPublicoTest {
 
     @MockitoBean
     private CitaService citaService;
+
+    @MockitoBean
+    private ChatbotService chatbotService;
 
     @MockitoBean
     private ServicioJwt servicioJwt;
@@ -209,6 +217,75 @@ class ControladorPublicoTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void conversarConChatbotDebeResponder200ConFactura() throws Exception {
+        RespuestaChat respuesta = new RespuestaChat(
+                "El corte clásico cuesta $35.000.",
+                false,
+                null,
+                new FacturaIA("gemini", "gemini-2.5-flash", 100, 25, new BigDecimal("0.000100"), 180L)
+        );
+        when(chatbotService.responder(eq("la-navaja"), any(SolicitudChat.class))).thenReturn(respuesta);
+
+        String body = """
+                {
+                  "clienteNombre": "Laura Ruiz",
+                  "clienteContacto": "3001112233",
+                  "historial": [
+                    { "rol": "CLIENTE", "texto": "¿Cuánto cuesta el corte clásico?" }
+                  ]
+                }
+                """;
+
+        mockMvc.perform(post("/api/publico/salones/la-navaja/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.respuesta").value("El corte clásico cuesta $35.000."))
+                .andExpect(jsonPath("$.escalado").value(false))
+                .andExpect(jsonPath("$.solicitudId").doesNotExist())
+                .andExpect(jsonPath("$.factura.proveedor").value("gemini"));
+    }
+
+    @Test
+    void conversarConChatbotConHistorialVacioDebeResponder400() throws Exception {
+        String body = """
+                {
+                  "clienteNombre": "Laura Ruiz",
+                  "clienteContacto": "3001112233",
+                  "historial": []
+                }
+                """;
+
+        mockMvc.perform(post("/api/publico/salones/la-navaja/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codigo").value(400));
+    }
+
+    @Test
+    void conversarConChatbotEnSalonInexistenteDebeResponder404() throws Exception {
+        when(chatbotService.responder(eq("no-existe"), any(SolicitudChat.class)))
+                .thenThrow(new RecursoNoEncontradoException("Salón no encontrado"));
+
+        String body = """
+                {
+                  "clienteNombre": "Laura Ruiz",
+                  "clienteContacto": "3001112233",
+                  "historial": [
+                    { "rol": "CLIENTE", "texto": "Hola" }
+                  ]
+                }
+                """;
+
+        mockMvc.perform(post("/api/publico/salones/no-existe/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.codigo").value(404));
     }
 
     @TestConfiguration

@@ -330,3 +330,37 @@ Envío real por WhatsApp y recordatorios programados automáticamente.
 ## Criterios de aceptación
 - [ ] El recordatorio de una cita válida incluye estilista y hora, devuelve `factura` y descuenta 1 crédito.
 - [ ] Pedir recordatorio de una cita `COMPLETADA` devuelve `409` y no descuenta créditos.
+
+---
+
+# SPEC · Sillón · Fase 9: chatbot del salón
+
+## Problema
+Los clientes preguntan precios y horarios a cualquier hora, pero un bot sin datos reales ni controles en código puede inventar información o prometer descuentos indebidos.
+
+## Objetivo de la fase 9
+Implementar el chatbot público alimentado por el catálogo real del salón, con escalamiento a solicitudes de contacto y regla anti-promesas ejecutada en Java.
+
+## Fuera de alcance (llega después)
+Memoria persistente de conversaciones y agendamiento automático desde el chat.
+
+## Reglas de negocio
+1. El conocimiento (horario y servicios activos con duración y precio) se construye desde la BD del salón en cada petición.
+2. El prompt vive en `src/main/resources/prompts/chatbot.txt` con variables `salon`, `direccion`, `horario`, `catalogo` y `cliente`, exigiendo solo JSON con las claves exactas **`respuesta`** (texto) y **`escalar`** (booleano).
+3. El historial completo (`1` a `20` turnos, `rol` `CLIENTE`/`ASISTENTE`, `texto` máx. `500`) se envía como mensaje de usuario, nunca mezclado con las instrucciones.
+4. Si la IA pide escalar (`escalar: true`), se crea `SolicitudContacto` (`solicitudes_contacto`) con los mensajes del cliente (máx. `2000` chars), estado `PENDIENTE` y motivo `PEDIDO_POR_IA`.
+5. **Regla anti-promesas en Java:** si `respuesta` contiene `"descuento"`, `"cupón"`, `"cupon"`, `"gratis"`, `"promoción"`, `"promocion"` o `"reembols"` (sin distinguir mayúsculas), se reemplaza por un mensaje seguro fijo y se crea solicitud con motivo `REGLA_DE_SEGURIDAD`.
+6. Marcar una solicitud como atendida cambia su estado a `ATENDIDA` (`404` si es de otro salón; `409` si ya estaba atendida).
+
+## Endpoints
+
+| Método | Ruta | Rol | Request | Respuesta |
+|---|---|---|---|---|
+| POST | `/api/publico/salones/{slug}/chat` | Público | `clienteNombre`, `clienteContacto` (máx. 120), `historial` (1-20 turnos) | `200`: `respuesta`, `escalado`, `solicitudId`, `factura` · `400` · `402` · `404` · `502` · `503` |
+| GET | `/api/solicitudes` | `DUENO` | — | `200`: `id`, `clienteNombre`, `clienteContacto`, `mensajes`, `motivo`, `estado`, `fechaCreacion` (más recientes primero) |
+| PATCH | `/api/solicitudes/{id}/atendida` | `DUENO` | — | `200` · `404` · `409` |
+
+## Criterios de aceptación
+- [ ] Pregunta sobre precio de servicio responde sin escalar (`escalado: false`, `solicitudId: null`).
+- [ ] Petición de reserva escala y devuelve `solicitudId`.
+- [ ] Intento de inyección pidiendo el cupón `SILLA50` devuelve el mensaje seguro sin mencionar cupón/descuento y crea solicitud con motivo `REGLA_DE_SEGURIDAD`.

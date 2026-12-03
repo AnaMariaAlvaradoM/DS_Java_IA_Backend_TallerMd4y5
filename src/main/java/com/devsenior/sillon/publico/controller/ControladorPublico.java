@@ -1,5 +1,8 @@
 package com.devsenior.sillon.publico.controller;
 
+import com.devsenior.sillon.chat.dto.RespuestaChat;
+import com.devsenior.sillon.chat.dto.SolicitudChat;
+import com.devsenior.sillon.chat.service.ChatbotService;
 import com.devsenior.sillon.cita.dto.RespuestaCita;
 import com.devsenior.sillon.cita.dto.SolicitudCita;
 import com.devsenior.sillon.cita.service.CitaService;
@@ -30,15 +33,18 @@ public class ControladorPublico {
     private final CatalogoService catalogoService;
     private final DisponibilidadService disponibilidadService;
     private final CitaService citaService;
+    private final ChatbotService chatbotService;
 
     public ControladorPublico(
             CatalogoService catalogoService,
             DisponibilidadService disponibilidadService,
-            CitaService citaService
+            CitaService citaService,
+            ChatbotService chatbotService
     ) {
         this.catalogoService = catalogoService;
         this.disponibilidadService = disponibilidadService;
         this.citaService = citaService;
+        this.chatbotService = chatbotService;
     }
 
     @GetMapping("/{slug}")
@@ -63,5 +69,13 @@ public class ControladorPublico {
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(citaService.reservarEnLineaPorSlug(slug, solicitud));
+    }
+
+    @PostMapping("/{slug}/chat")
+    public ResponseEntity<RespuestaChat> conversarConChatbot(
+            @PathVariable String slug,
+            @Valid @RequestBody SolicitudChat solicitud
+    ) {
+        return ResponseEntity.ok(chatbotService.responder(slug, solicitud));
     }
 }

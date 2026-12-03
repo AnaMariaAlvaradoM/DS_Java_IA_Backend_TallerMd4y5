@@ -15,8 +15,11 @@ import com.devsenior.sillon.usuario.repository.UsuarioRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.text.NumberFormat;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
 
 /**
  * Arma el catálogo público de un salón a partir de su slug sin exponer datos privados.
@@ -24,6 +27,8 @@ import java.util.List;
 @Service
 @Transactional(readOnly = true)
 public class CatalogoService {
+
+    private static final Locale LOCALE_COLOMBIA = Locale.forLanguageTag("es-CO");
 
     private final SalonRepository salonRepository;
     private final ServicioRepository servicioRepository;
@@ -94,7 +99,29 @@ public class CatalogoService {
         );
     }
 
-    private String formatearHorario(ConfiguracionSalon configuracion) {
+    /**
+     * Construye el texto del catálogo de servicios activos de un salón (una línea por servicio).
+     */
+    public String formatearCatalogo(Long salonId) {
+        List<Servicio> serviciosActivos = servicioRepository.findBySalonIdAndActivoTrueOrderByNombreAsc(salonId);
+        if (serviciosActivos.isEmpty()) {
+            return "No hay servicios activos disponibles en este momento.";
+        }
+        NumberFormat formatoMoneda = NumberFormat.getIntegerInstance(LOCALE_COLOMBIA);
+        return serviciosActivos.stream()
+                .map(servicio -> String.format(
+                        "- %s: %d minutos, $%s",
+                        servicio.getNombre(),
+                        servicio.getDuracionMinutos(),
+                        formatoMoneda.format(servicio.getPrecio())
+                ))
+                .collect(Collectors.joining("\n"));
+    }
+
+    /**
+     * Formatea el horario de atención del salón en texto legible.
+     */
+    public String formatearHorario(ConfiguracionSalon configuracion) {
         String dias = configuracion.isAbreDomingo()
                 ? "Lunes a domingo"
                 : "Lunes a sábado (domingos cerrado)";

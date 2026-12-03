@@ -102,6 +102,51 @@ class CatalogoServiceTest {
         verifyNoInteractions(servicioRepository, usuarioRepository);
     }
 
+    @Test
+    void formatearCatalogoDebeListarServiciosActivosConDuracionYPrecio() {
+        Salon salon = crearSalon(10L, "la-navaja", false, LocalTime.of(8, 0), LocalTime.of(19, 0));
+        Servicio corte = crearServicio(1L, salon, "Corte", 30, 35000, true);
+        Servicio tintura = crearServicio(3L, salon, "Tintura", 90, 120000, true);
+
+        when(servicioRepository.findBySalonIdAndActivoTrueOrderByNombreAsc(10L))
+                .thenReturn(List.of(corte, tintura));
+
+        String textoCatalogo = catalogoService.formatearCatalogo(10L);
+
+        assertEquals(
+                "- Corte: 30 minutos, $35.000\n- Tintura: 90 minutos, $120.000",
+                textoCatalogo
+        );
+    }
+
+    @Test
+    void formatearCatalogoSinServiciosActivosDebeRetornarMensajePorDefecto() {
+        when(servicioRepository.findBySalonIdAndActivoTrueOrderByNombreAsc(10L))
+                .thenReturn(List.of());
+
+        String textoCatalogo = catalogoService.formatearCatalogo(10L);
+
+        assertEquals("No hay servicios activos disponibles en este momento.", textoCatalogo);
+    }
+
+    @Test
+    void formatearHorarioDebeFormatearConYSinDomingos() {
+        ConfiguracionSalon sinDomingos = ConfiguracionSalon.porDefecto();
+        ConfiguracionSalon conDomingos = ConfiguracionSalon.porDefecto();
+        conDomingos.setAbreDomingo(true);
+        conDomingos.setHoraApertura(LocalTime.of(9, 30));
+        conDomingos.setHoraCierre(LocalTime.of(12, 0));
+
+        assertEquals(
+                "Lunes a sábado (domingos cerrado), de 8:00 a. m. a 7:00 p. m.",
+                catalogoService.formatearHorario(sinDomingos)
+        );
+        assertEquals(
+                "Lunes a domingo, de 9:30 a. m. a 12:00 p. m.",
+                catalogoService.formatearHorario(conDomingos)
+        );
+    }
+
     private Salon crearSalon(Long id, String slug, boolean abreDomingo, LocalTime apertura, LocalTime cierre) {
         Salon salon = new Salon();
         salon.setId(id);

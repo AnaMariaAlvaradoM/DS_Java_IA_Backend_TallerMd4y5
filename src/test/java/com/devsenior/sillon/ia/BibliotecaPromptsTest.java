@@ -107,4 +107,43 @@ class BibliotecaPromptsTest {
 
         assertTrue(exception.getMessage().contains("tiene variables sin reemplazar"));
     }
+
+    @Test
+    @DisplayName("cargar_chatbotConCincoVariables_reemplazaTodasLasVariables")
+    void cargar_chatbotConCincoVariables_reemplazaTodasLasVariables() {
+        String catalogo = "- Corte: 30 minutos, $35.000\n- Tintura: 90 minutos, $120.000";
+
+        String prompt = bibliotecaPrompts.cargar("chatbot", Map.of(
+                "salon", "Sillón Studio",
+                "direccion", "Calle 10 # 43-20, Medellín",
+                "horario", "Lunes a sábado (domingos cerrado), de 8:00 a. m. a 7:00 p. m.",
+                "catalogo", catalogo,
+                "cliente", "Laura Ruiz"
+        ));
+
+        assertTrue(prompt.contains("Sillón Studio"));
+        assertTrue(prompt.contains("Calle 10 # 43-20, Medellín"));
+        assertTrue(prompt.contains("Lunes a sábado (domingos cerrado), de 8:00 a. m. a 7:00 p. m."));
+        assertTrue(prompt.contains(catalogo));
+        assertTrue(prompt.contains("Laura Ruiz"));
+        assertTrue(prompt.contains("\"respuesta\""));
+        assertTrue(prompt.contains("\"escalar\""));
+        assertFalse(prompt.contains("{{"));
+    }
+
+    @Test
+    @DisplayName("cargar_chatbotSinAlgunaVariable_lanzaIllegalStateException")
+    void cargar_chatbotSinAlgunaVariable_lanzaIllegalStateException() {
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> bibliotecaPrompts.cargar("chatbot", Map.of(
+                        "salon", "Sillón Studio",
+                        "direccion", "Calle 10 # 43-20",
+                        "horario", "8:00 a 19:00",
+                        "cliente", "Laura Ruiz"
+                ))
+        );
+
+        assertTrue(exception.getMessage().contains("tiene variables sin reemplazar"));
+    }
 }
