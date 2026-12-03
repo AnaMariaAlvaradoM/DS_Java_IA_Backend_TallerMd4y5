@@ -59,6 +59,7 @@ public class SecurityConfig {
                                 "/error"
                         ).permitAll()
 
+
                         // Administración
                         .requestMatchers("/api/admin/**")
                         .hasRole("ADMIN")

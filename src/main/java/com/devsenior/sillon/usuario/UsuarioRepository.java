@@ -24,5 +24,15 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
             Rol rol
     );
 
+    List<Usuario> findBySalonIdAndRolAndActivoTrue(
+            Long salonId,
+            Rol rol
+    );
 
+    // Consulta sin bloqueo para disponibilidad pública
+    Optional<Usuario> findUsuarioByIdAndSalonIdAndRol(
+            Long id,
+            Long salonId,
+            Rol rol
+    );
 }
