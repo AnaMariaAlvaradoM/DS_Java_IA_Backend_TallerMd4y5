@@ -104,6 +104,14 @@ class ConfiguracionSeguridadTest {
         mockMvc.perform(put("/api/servicios/1").with(user(estilista)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.codigo").value(403));
+
+        mockMvc.perform(post("/api/pagos/suscripcion").with(user(estilista)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value(403));
+
+        mockMvc.perform(post("/api/pagos/creditos").with(user(estilista)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codigo").value(403));
     }
 
     @TestConfiguration
@@ -159,6 +167,16 @@ class ConfiguracionSeguridadTest {
 
         @PutMapping("/api/servicios/1")
         String actualizarServicio() {
+            return "ok";
+        }
+
+        @PostMapping("/api/pagos/suscripcion")
+        String suscripcion() {
+            return "ok";
+        }
+
+        @PostMapping("/api/pagos/creditos")
+        String creditos() {
             return "ok";
         }
     }

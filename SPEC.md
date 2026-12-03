@@ -238,3 +238,38 @@ Chatbot público, pagos con Stripe e integración con IA.
 - [ ] El JSON de `GET /api/publico/salones/{slug}` no contiene ningún `"@"`.
 - [ ] Tras reservar un corte de 45 min a las `10:00`, la disponibilidad excluye `9:30`, `10:00` y `10:30`, e incluye `11:00`.
 - [ ] Intentar agendar desde el salón a las `10:30` con el mismo estilista devuelve `409`.
+
+---
+
+# SPEC · Sillón · Fase 6: pagos con Stripe
+
+## Problema
+Los salones en plan `GRATIS` necesitan un mecanismo seguro para pasar a `PRO` o comprar paquetes de créditos sin que el cliente manipule precios ni duplique abonos.
+
+## Objetivo de la fase 6
+Integrar Stripe Checkout (suscripción `PRO` y pago único de créditos) y un webhook con firma verificada e idempotencia transaccional.
+
+## Fuera de alcance (llega después)
+Cobros reales (solo modo prueba) y pagos del cliente final al salón (Stripe Connect).
+
+## Reglas de negocio
+1. El backend decide el precio y el `price_id` según `TipoCompra` (`SUSCRIPCION_PRO`, `PAQUETE_CREDITOS`); el cliente nunca envía precios.
+2. `StripeClient` se construye con la clave secreta y la URL base leída de `STRIPE_URL_API`.
+3. Si el salón ya está en `PRO`, solicitar suscripción responde `409` antes de llamar a Stripe.
+4. La sesión incluye correo del dueño, URLs de resultado sobre `URL_PUBLICA`, `salonId` como referencia y metadata (`salonId`, `tipoCompra`, también en `subscription_data` para `PRO`).
+5. Webhook verifica `Stripe-Signature` sobre el cuerpo en texto plano (`400` si falta o es inválida) y valida idempotencia con `EventoStripe` (`eventos_stripe`): si el `id` ya existe, responde `200` con `procesado: false`.
+6. En una sola transacción: `checkout.session.completed` (`paid`) aplica `PRO` (`stripeSuscripcionId` + `300` créditos) o paquete (`+200` créditos); `customer.subscription.deleted` regresa a `GRATIS` conservando créditos; se guarda `EventoStripe`.
+
+## Endpoints
+
+| Método | Ruta | Rol | Request / Query | Respuesta |
+|---|---|---|---|---|
+| POST | `/api/pagos/suscripcion` | `DUENO` | — | `200`: `tipo` (`SUSCRIPCION_PRO`), `sesionId`, `urlPago` · `409` · `502` |
+| POST | `/api/pagos/creditos` | `DUENO` | — | `200`: `tipo` (`PAQUETE_CREDITOS`), `sesionId`, `urlPago` · `502` |
+| POST | `/api/pagos/webhook` | Stripe | Payload texto plano + `Stripe-Signature` | `200`: `recibido`, `procesado` · `400` |
+| GET | `/api/pagos/resultado` | Público | `?estado=exito` o `cancelado` | `200`: mensaje informativo |
+
+## Criterios de aceptación
+- [ ] Pagar `PRO` con tarjeta de prueba actualiza el salón a `PRO`, suma `300` créditos y permite crear el 3.º estilista.
+- [ ] Reenviar un evento ya procesado devuelve `procesado: false` sin duplicar créditos.
+- [ ] Webhook sin firma responde `400`; un `ESTILISTA` intentando pagar recibe `403`.
