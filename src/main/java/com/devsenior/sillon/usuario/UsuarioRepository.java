@@ -16,4 +16,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     long countBySalonIdAndRol(Long salonId, Rol rol);
 
     List<Usuario> findBySalonIdAndRolOrderByNombreAsc(Long salonId, Rol rol);
+
+    List<Usuario> findBySalonIdAndRolAndActivoTrueOrderByNombreAsc(Long salonId, Rol rol);
 }

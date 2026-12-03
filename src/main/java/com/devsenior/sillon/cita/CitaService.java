@@ -60,6 +60,11 @@ public class CitaService {
         return agendar(salonId, request, EstadoCita.CONFIRMADA, OrigenCita.SALON);
     }
 
+    @Transactional
+    public CitaResponse agendarEnLinea(Long salonId, CitaRequest request) {
+        return agendar(salonId, request, EstadoCita.PENDIENTE, OrigenCita.EN_LINEA);
+    }
+
     @Transactional(readOnly = true)
     public List<CitaResponse> listar(Long salonId, Long usuarioId, Rol rol, LocalDate fecha) {
         LocalDate dia = fecha != null ? fecha : LocalDate.now(reloj);

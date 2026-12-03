@@ -127,6 +127,36 @@ class CitaServiceTest {
     }
 
     @Test
+    void agendarEnLineaNacePendienteYEnLinea() {
+        Salon salon = salon();
+        Servicio servicio = servicio(10L, "Corte clásico", 45, 35000, true);
+        Usuario estilista = estilista(20L, "Mateo", true);
+        Cliente cliente = cliente("Valentina", "3001112233");
+        LocalDateTime inicio = MARTES.atTime(11, 0);
+
+        when(salonRepository.findById(1L)).thenReturn(Optional.of(salon));
+        when(servicioRepository.findByIdAndSalonId(10L, 1L)).thenReturn(Optional.of(servicio));
+        when(usuarioRepository.findByIdAndSalonIdAndRol(20L, 1L, Rol.ESTILISTA))
+                .thenReturn(Optional.of(estilista));
+        when(estilista.ofreceServicio(10L)).thenReturn(true);
+        when(clienteService.buscarOCrear(1L, "Valentina", "3001112233")).thenReturn(cliente);
+        when(citaRepository.saveAndFlush(any(Cita.class)))
+                .thenAnswer(invocacion -> invocacion.getArgument(0));
+
+        CitaResponse respuesta = citaService.agendarEnLinea(1L,
+                new CitaRequest("Valentina", "3001112233", 10L, 20L, inicio, null));
+
+        ArgumentCaptor<Cita> captor = ArgumentCaptor.forClass(Cita.class);
+        verify(citaRepository).saveAndFlush(captor.capture());
+        Cita guardada = captor.getValue();
+        assertEquals(EstadoCita.PENDIENTE, guardada.getEstado());
+        assertEquals(OrigenCita.EN_LINEA, guardada.getOrigen());
+        assertEquals(35000, guardada.getPrecio());
+        assertEquals(EstadoCita.PENDIENTE, respuesta.estado());
+        assertEquals(OrigenCita.EN_LINEA, respuesta.origen());
+    }
+
+    @Test
     void rechazaServicioInactivoSinBuscarEstilista() {
         Servicio servicio = mock(Servicio.class);
         when(salonRepository.findById(1L)).thenReturn(Optional.of(salon()));

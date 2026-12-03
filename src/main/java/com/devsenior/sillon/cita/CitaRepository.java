@@ -17,6 +17,10 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
     List<Cita> findBySalonIdAndEstilistaIdAndInicioGreaterThanEqualAndInicioLessThanOrderByInicioAsc(
             Long salonId, Long estilistaId, LocalDateTime desde, LocalDateTime hasta);
 
+    List<Cita> findBySalonIdAndEstilistaIdAndEstadoInAndInicioGreaterThanEqualAndInicioLessThanOrderByInicioAsc(
+            Long salonId, Long estilistaId, Collection<EstadoCita> estados,
+            LocalDateTime desde, LocalDateTime hasta);
+
     boolean existsBySalonIdAndEstilistaIdAndEstadoInAndInicioLessThanAndFinGreaterThan(
             Long salonId, Long estilistaId, Collection<EstadoCita> estados,
             LocalDateTime fin, LocalDateTime inicio);

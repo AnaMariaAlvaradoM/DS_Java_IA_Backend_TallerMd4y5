@@ -12,5 +12,7 @@ public interface ServicioRepository extends JpaRepository<Servicio, Long> {
 
     List<Servicio> findBySalonIdOrderByNombreAsc(Long salonId);
 
+    List<Servicio> findBySalonIdAndActivoTrueOrderByNombreAsc(Long salonId);
+
     List<Servicio> findByIdInAndSalonId(Collection<Long> ids, Long salonId);
 }
