@@ -82,6 +82,19 @@ public class CitaService {
         return citas.stream().map(citaMapper::toResponse).toList();
     }
 
+    @Transactional(readOnly = true)
+    public DatosRecordatorio datosRecordatorio(Long salonId, Long citaId) {
+        Cita cita = citaRepository.findByIdAndSalonId(citaId, salonId)
+                .orElseThrow(() -> new NoEncontradoException("No se encontró la cita"));
+
+        if (!cita.getEstado().ocupaAgenda()) {
+            throw new ReglaNegocioException(
+                    "Solo se puede generar el recordatorio de una cita pendiente o confirmada");
+        }
+
+        return citaMapper.toDatosRecordatorio(cita);
+    }
+
     @Transactional
     public CitaResponse cambiarEstado(Long salonId, Long usuarioId, Rol rol, Long citaId,
                                       EstadoCitaRequest request) {

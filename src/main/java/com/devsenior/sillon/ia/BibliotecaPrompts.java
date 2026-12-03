@@ -3,6 +3,7 @@ package com.devsenior.sillon.ia;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 import org.springframework.core.io.ClassPathResource;
@@ -28,5 +29,20 @@ public class BibliotecaPrompts {
         } catch (IOException ex) {
             throw new IllegalStateException("No se pudo leer el prompt: " + nombre, ex);
         }
+    }
+
+    public String renderizar(String nombre, Map<String, String> variables) {
+        String resultado = cargar(nombre);
+        if (variables == null) {
+            return resultado;
+        }
+        for (Map.Entry<String, String> variable : variables.entrySet()) {
+            if (variable.getKey() == null || variable.getKey().isBlank()) {
+                throw new IllegalArgumentException("El nombre de la variable del prompt no es válido");
+            }
+            String valor = variable.getValue() == null ? "" : variable.getValue();
+            resultado = resultado.replace("{{" + variable.getKey() + "}}", valor);
+        }
+        return resultado;
     }
 }

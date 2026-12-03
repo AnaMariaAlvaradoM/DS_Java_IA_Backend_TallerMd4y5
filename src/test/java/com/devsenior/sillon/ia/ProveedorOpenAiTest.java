@@ -2,6 +2,7 @@ package com.devsenior.sillon.ia;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
@@ -9,6 +10,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -57,8 +59,11 @@ class ProveedorOpenAiTest {
 
         assertEquals("Hola cliente", respuesta.contenido());
         assertEquals("gemini", respuesta.factura().proveedor());
+        assertEquals("gemini-2.0-flash", respuesta.factura().modelo());
         assertEquals(12, respuesta.factura().tokensEntrada());
         assertEquals(5, respuesta.factura().tokensSalida());
+        assertEquals(new BigDecimal("0.000003"), respuesta.factura().costoEstimadoUsd());
+        assertTrue(respuesta.factura().milisegundos() >= 0);
         servidor.verify();
     }
 

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -71,6 +72,7 @@ class AsistenteIaTest {
     }
 
     private RespuestaProveedor respuesta(String contenido, String proveedor) {
-        return new RespuestaProveedor(contenido, new FacturaIa(proveedor, 10, 5));
+        return new RespuestaProveedor(contenido, new FacturaIa(
+                proveedor, "modelo", 10, 5, new BigDecimal("0.000001"), 10));
     }
 }

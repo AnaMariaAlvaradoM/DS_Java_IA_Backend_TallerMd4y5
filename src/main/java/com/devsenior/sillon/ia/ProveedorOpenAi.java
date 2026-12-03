@@ -1,5 +1,7 @@
 package com.devsenior.sillon.ia;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +24,9 @@ public class ProveedorOpenAi implements ProveedorIa {
     private static final Logger log = LoggerFactory.getLogger(ProveedorOpenAi.class);
     private static final String PROVEEDOR = "gemini";
     private static final String MODELO_POR_DEFECTO = "gemini-2.0-flash";
+    private static final BigDecimal COSTO_ENTRADA_POR_MILLON = new BigDecimal("0.10");
+    private static final BigDecimal COSTO_SALIDA_POR_MILLON = new BigDecimal("0.40");
+    private static final BigDecimal MILLON = new BigDecimal("1000000");
 
     private final RestClient restClient;
     private final IaProperties propiedades;
@@ -38,6 +43,7 @@ public class ProveedorOpenAi implements ProveedorIa {
         String url = url();
         String llave = llave();
         String modelo = modelo();
+        long inicio = System.nanoTime();
 
         Map<String, Object> cuerpo = new LinkedHashMap<>();
         cuerpo.put("model", modelo);
@@ -51,7 +57,7 @@ public class ProveedorOpenAi implements ProveedorIa {
                     .body(cuerpo)
                     .retrieve()
                     .body(String.class);
-            return interpretar(respuesta);
+            return interpretar(respuesta, modelo, inicio);
         } catch (RestClientException ex) {
             log.warn("El proveedor principal de IA no respondió: {}", ex.getMessage());
             throw new ServicioIaNoDisponibleException("No se pudo contactar el proveedor de IA");
@@ -73,7 +79,7 @@ public class ProveedorOpenAi implements ProveedorIa {
         };
     }
 
-    private RespuestaProveedor interpretar(String respuesta) {
+    private RespuestaProveedor interpretar(String respuesta, String modelo, long inicio) {
         JsonNode raiz = objectMapper.readTree(respuesta);
         if (raiz == null || !raiz.isObject()) {
             throw new ServicioIaNoDisponibleException("El proveedor de IA devolvió una respuesta ilegible");
@@ -89,10 +95,25 @@ public class ProveedorOpenAi implements ProveedorIa {
         }
 
         JsonNode uso = raiz.path("usage");
-        FacturaIa factura = new FacturaIa(PROVEEDOR,
-                uso.path("prompt_tokens").asInt(0),
-                uso.path("completion_tokens").asInt(0));
+        int tokensEntrada = uso.path("prompt_tokens").asInt(0);
+        int tokensSalida = uso.path("completion_tokens").asInt(0);
+        FacturaIa factura = new FacturaIa(PROVEEDOR, modelo, tokensEntrada, tokensSalida,
+                calcularCosto(tokensEntrada, tokensSalida), milisegundos(inicio));
         return new RespuestaProveedor(contenido, factura);
+    }
+
+    private BigDecimal calcularCosto(int tokensEntrada, int tokensSalida) {
+        BigDecimal entrada = BigDecimal.valueOf(tokensEntrada)
+                .multiply(COSTO_ENTRADA_POR_MILLON)
+                .divide(MILLON, 8, RoundingMode.HALF_UP);
+        BigDecimal salida = BigDecimal.valueOf(tokensSalida)
+                .multiply(COSTO_SALIDA_POR_MILLON)
+                .divide(MILLON, 8, RoundingMode.HALF_UP);
+        return entrada.add(salida).setScale(6, RoundingMode.HALF_UP);
+    }
+
+    private long milisegundos(long inicio) {
+        return (System.nanoTime() - inicio) / 1_000_000;
     }
 
     private String url() {

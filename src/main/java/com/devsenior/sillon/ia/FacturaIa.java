@@ -1,4 +1,12 @@
 package com.devsenior.sillon.ia;
 
-public record FacturaIa(String proveedor, int tokensEntrada, int tokensSalida) {
+import java.math.BigDecimal;
+
+public record FacturaIa(
+        String proveedor,
+        String modelo,
+        int tokensEntrada,
+        int tokensSalida,
+        BigDecimal costoEstimadoUsd,
+        long milisegundos) {
 }

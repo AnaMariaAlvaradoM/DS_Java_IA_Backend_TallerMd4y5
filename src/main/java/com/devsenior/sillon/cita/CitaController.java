@@ -24,9 +24,11 @@ import jakarta.validation.Valid;
 public class CitaController {
 
     private final CitaService citaService;
+    private final RecordatorioService recordatorioService;
 
-    public CitaController(CitaService citaService) {
+    public CitaController(CitaService citaService, RecordatorioService recordatorioService) {
         this.citaService = citaService;
+        this.recordatorioService = recordatorioService;
     }
 
     @PostMapping
@@ -34,6 +36,12 @@ public class CitaController {
     public CitaResponse crear(@AuthenticationPrincipal UsuarioPrincipal principal,
                               @Valid @RequestBody CitaRequest request) {
         return citaService.agendarSalon(principal.getSalonId(), request);
+    }
+
+    @PostMapping("/{id}/recordatorio")
+    public RecordatorioResponse generarRecordatorio(@AuthenticationPrincipal UsuarioPrincipal principal,
+                                                    @PathVariable Long id) {
+        return recordatorioService.generar(principal.getSalonId(), id);
     }
 
     @GetMapping

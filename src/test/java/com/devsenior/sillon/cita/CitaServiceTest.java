@@ -29,6 +29,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.devsenior.sillon.cliente.Cliente;
 import com.devsenior.sillon.cliente.ClienteService;
@@ -372,6 +373,56 @@ class CitaServiceTest {
         assertEquals(EstadoCita.CONFIRMADA, respuesta.estado());
         assertEquals(CREACION.plusSeconds(1), respuesta.fechaActualizacion());
         verify(citaRepository).saveAndFlush(cita);
+    }
+
+    @Test
+    void construyeDatosVerificadosDelRecordatorioEnEspanolDeColombia() {
+        Cita cita = citaRecordatorio();
+        ReflectionTestUtils.setField(cita, "id", 50L);
+        when(citaRepository.findByIdAndSalonId(50L, 1L)).thenReturn(Optional.of(cita));
+
+        DatosRecordatorio datos = citaService.datosRecordatorio(1L, 50L);
+
+        assertEquals(50L, datos.citaId());
+        assertEquals("Barbería", datos.salon());
+        assertEquals("Sara", datos.cliente());
+        assertEquals("3102223344", datos.telefonoCliente());
+        assertEquals("""
+                Servicio: Corte clásico (45 minutos)
+                Estilista: Sara Mejía
+                Fecha: martes 20 de octubre
+                Hora: 10:30 a. m.
+                Valor: $35.000
+                Dirección: Calle 1, Bogotá""", datos.datos());
+    }
+
+    @Test
+    void recordatorioDeOtroSalonResponde404() {
+        when(citaRepository.findByIdAndSalonId(50L, 2L)).thenReturn(Optional.empty());
+
+        NoEncontradoException ex = assertThrows(NoEncontradoException.class,
+                () -> citaService.datosRecordatorio(2L, 50L));
+
+        assertEquals(404, ex.getCodigo());
+    }
+
+    @Test
+    void recordatorioDeCitaCompletadaResponde409() {
+        Cita cita = citaRecordatorio();
+        cita.setEstado(EstadoCita.COMPLETADA);
+        when(citaRepository.findByIdAndSalonId(50L, 1L)).thenReturn(Optional.of(cita));
+
+        ReglaNegocioException ex = assertThrows(ReglaNegocioException.class,
+                () -> citaService.datosRecordatorio(1L, 50L));
+
+        assertEquals(409, ex.getCodigo());
+    }
+
+    private Cita citaRecordatorio() {
+        return new Cita(salon(), servicio(10L, "Corte clásico", 45, 35000, true),
+                estilista(20L, "Sara Mejía", true), cliente("Sara", "3102223344"),
+                MARTES.atTime(10, 30), MARTES.atTime(11, 15), 35000, EstadoCita.CONFIRMADA,
+                OrigenCita.SALON, null, CREACION, CREACION);
     }
 
     private Salon salon() {

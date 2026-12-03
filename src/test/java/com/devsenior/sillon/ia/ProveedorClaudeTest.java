@@ -2,12 +2,14 @@ package com.devsenior.sillon.ia;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -68,8 +70,11 @@ class ProveedorClaudeTest {
 
         assertEquals("Hola cliente", respuesta.contenido());
         assertEquals("claude", respuesta.factura().proveedor());
+        assertEquals("claude-sonnet-4-5", respuesta.factura().modelo());
         assertEquals(11, respuesta.factura().tokensEntrada());
         assertEquals(4, respuesta.factura().tokensSalida());
+        assertEquals(new BigDecimal("0.000093"), respuesta.factura().costoEstimadoUsd());
+        assertTrue(respuesta.factura().milisegundos() >= 0);
         servidor.verify();
     }
 
