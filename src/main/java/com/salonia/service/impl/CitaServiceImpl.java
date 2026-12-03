@@ -1,7 +1,9 @@
 package com.salonia.service.impl;
 
 import com.salonia.dto.request.CreateCitaRequest;
+import com.salonia.dto.request.OnlineBookingRequest;
 import com.salonia.dto.request.UpdateCitaRequest;
+import com.salonia.dto.response.AvailabilityResponse;
 import com.salonia.dto.response.CitaResponse;
 import com.salonia.entity.Cita;
 import com.salonia.entity.Cliente;
@@ -9,6 +11,7 @@ import com.salonia.entity.Estilista;
 import com.salonia.entity.Salon;
 import com.salonia.entity.Servicio;
 import com.salonia.enums.EstadoCita;
+import com.salonia.enums.OrigenCita;
 import com.salonia.exception.EntityNotFoundException;
 import com.salonia.repository.CitaRepository;
 import com.salonia.repository.ClienteRepository;
@@ -21,6 +24,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -48,7 +52,35 @@ public class CitaServiceImpl implements CitaService {
         cita.setFecha(request.fecha());
         cita.setHoraInicio(request.horaInicio());
         cita.setHoraFin(request.horaInicio().plusMinutes(servicio.getDuracionMinutos()));
+        cita.setEstado(EstadoCita.CONFIRMADA);
+        cita.setOrigen(OrigenCita.SALON);
+        cita.setCliente(cliente);
+        cita.setEstilista(estilista);
+        cita.setServicio(servicio);
+        cita.setSalon(salon);
+
+        return toResponse(citaRepository.save(cita));
+    }
+
+    @Override
+    public CitaResponse createOnlineReservation(OnlineBookingRequest request) {
+        Salon salon = findSalonById(request.salonId());
+
+        Estilista estilista = findEstilistaEnSalon(request.estilistaId(), request.salonId());
+        Servicio servicio = findServicioEnSalon(request.servicioId(), request.salonId());
+
+        validarFechaHora(request.fecha(), request.horaInicio(), servicio.getDuracionMinutos(), estilista, null);
+
+        Cliente cliente = clienteRepository
+                .findByEmailIgnoreCaseAndSalonId(request.emailCliente().trim(), request.salonId())
+                .orElseGet(() -> crearClienteOnline(request, salon));
+
+        Cita cita = new Cita();
+        cita.setFecha(request.fecha());
+        cita.setHoraInicio(request.horaInicio());
+        cita.setHoraFin(request.horaInicio().plusMinutes(servicio.getDuracionMinutos()));
         cita.setEstado(EstadoCita.PENDIENTE);
+        cita.setOrigen(OrigenCita.EN_LINEA);
         cita.setCliente(cliente);
         cita.setEstilista(estilista);
         cita.setServicio(servicio);
@@ -71,6 +103,67 @@ public class CitaServiceImpl implements CitaService {
                 .stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    @Override
+    public AvailabilityResponse getDisponibilidad(
+            Long estilistaId,
+            Long servicioId,
+            LocalDate fecha,
+            Long salonId) {
+
+        findSalonById(salonId);
+
+        if (fecha == null) {
+            throw new IllegalArgumentException("La fecha es obligatoria");
+        }
+        if (fecha.isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("No se permiten consultas de disponibilidad en fechas pasadas");
+        }
+
+        Estilista estilista = findEstilistaEnSalon(estilistaId, salonId);
+        Servicio servicio = findServicioEnSalon(servicioId, salonId);
+
+        if (servicio.getDuracionMinutos() == null || servicio.getDuracionMinutos() <= 0) {
+            throw new IllegalArgumentException("La duración del servicio debe ser mayor que cero");
+        }
+
+        LocalTime horaApertura = LocalTime.of(8, 0);
+        LocalTime horaCierre = LocalTime.of(18, 0);
+        int duracionMinutos = servicio.getDuracionMinutos();
+
+        List<Cita> citasOcupadas = citaRepository.findByEstilistaIdAndFecha(estilista.getId(), fecha)
+                .stream()
+                .filter(cita -> cita.getEstado().ocupaAgenda())
+                .toList();
+
+        List<LocalTime> horariosDisponibles = new ArrayList<>();
+        LocalTime horaActual = horaApertura;
+
+        while (!horaActual.plusMinutes(duracionMinutos).isAfter(horaCierre)) {
+            LocalTime horaInicioCandidata = horaActual;
+            LocalTime horaFinCandidata = horaInicioCandidata.plusMinutes(duracionMinutos);
+
+            boolean horaYaTranscurrida = fecha.equals(LocalDate.now())
+                    && horaInicioCandidata.isBefore(LocalTime.now());
+
+            boolean hayTraslape = citasOcupadas.stream()
+                    .anyMatch(cita -> horaInicioCandidata.isBefore(cita.getHoraFin())
+                            && horaFinCandidata.isAfter(cita.getHoraInicio()));
+
+            if (!horaYaTranscurrida && !hayTraslape) {
+                horariosDisponibles.add(horaInicioCandidata);
+            }
+
+            horaActual = horaActual.plusMinutes(duracionMinutos);
+        }
+
+        return new AvailabilityResponse(
+                estilista.getId(),
+                servicio.getId(),
+                fecha,
+                horariosDisponibles
+        );
     }
 
     @Override
@@ -135,7 +228,18 @@ public class CitaServiceImpl implements CitaService {
     @Override
     public CitaResponse cambiarEstado(Long id, EstadoCita nuevoEstado, Long salonId) {
         Cita cita = findCitaById(id, salonId);
-        validarCambioEstado(cita.getEstado(), nuevoEstado);
+
+        if (nuevoEstado == null) {
+            throw new IllegalArgumentException("El nuevo estado no puede ser nulo");
+        }
+
+        EstadoCita estadoActual = cita.getEstado();
+        if (!estadoActual.puedeCambiarA(nuevoEstado)) {
+            throw new IllegalArgumentException(
+                    "No se permite cambiar una cita de " + estadoActual + " a " + nuevoEstado
+            );
+        }
+
         cita.setEstado(nuevoEstado);
         return toResponse(citaRepository.save(cita));
     }
@@ -154,6 +258,15 @@ public class CitaServiceImpl implements CitaService {
         }
 
         return cita;
+    }
+
+    private Cliente crearClienteOnline(OnlineBookingRequest request, Salon salon) {
+        Cliente cliente = new Cliente();
+        cliente.setNombre(request.nombreCliente().trim());
+        cliente.setTelefono(request.telefonoCliente().trim());
+        cliente.setEmail(request.emailCliente().trim());
+        cliente.setSalon(salon);
+        return clienteRepository.save(cliente);
     }
 
     private Cliente findClienteEnSalon(Long clienteId, Long salonId) {
@@ -199,18 +312,6 @@ public class CitaServiceImpl implements CitaService {
 
     private boolean debeRevalidarHorario(UpdateCitaRequest request) {
         return request.fecha() != null || request.horaInicio() != null || request.servicioId() != null;
-    }
-
-    private void validarCambioEstado(EstadoCita estadoActual, EstadoCita nuevoEstado) {
-        if (nuevoEstado == null) {
-            throw new IllegalArgumentException("El nuevo estado no puede ser nulo");
-        }
-
-        if (!estadoActual.puedeCambiarA(nuevoEstado)) {
-            throw new IllegalArgumentException(
-                    "No se permite cambiar una cita de " + estadoActual + " a " + nuevoEstado
-            );
-        }
     }
 
     private void validarFechaHora(
@@ -262,6 +363,7 @@ public class CitaServiceImpl implements CitaService {
                 cita.getHoraInicio(),
                 cita.getHoraFin(),
                 cita.getEstado(),
+                cita.getOrigen(),
                 cita.getCliente().getId(),
                 cita.getEstilista().getId(),
                 cita.getServicio().getId(),

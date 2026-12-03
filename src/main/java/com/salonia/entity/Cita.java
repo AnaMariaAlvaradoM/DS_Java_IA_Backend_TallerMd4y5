@@ -1,6 +1,7 @@
 package com.salonia.entity;
 
 import com.salonia.enums.EstadoCita;
+import com.salonia.enums.OrigenCita;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -34,6 +35,10 @@ public class Cita {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private EstadoCita estado = EstadoCita.PENDIENTE;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private OrigenCita origen = OrigenCita.SALON;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cliente_id", nullable = false)

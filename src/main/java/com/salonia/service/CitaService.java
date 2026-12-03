@@ -1,7 +1,9 @@
 package com.salonia.service;
 
 import com.salonia.dto.request.CreateCitaRequest;
+import com.salonia.dto.request.OnlineBookingRequest;
 import com.salonia.dto.request.UpdateCitaRequest;
+import com.salonia.dto.response.AvailabilityResponse;
 import com.salonia.dto.response.CitaResponse;
 import com.salonia.enums.EstadoCita;
 
@@ -13,9 +15,18 @@ public interface CitaService {
 
     CitaResponse createCita(CreateCitaRequest request, Long salonId);
 
+    CitaResponse createOnlineReservation(OnlineBookingRequest request);
+
     List<CitaResponse> getAllCitas(Long salonId);
 
     List<CitaResponse> getAllCitas(Long salonId, LocalDate fecha);
+
+    AvailabilityResponse getDisponibilidad(
+            Long estilistaId,
+            Long servicioId,
+            LocalDate fecha,
+            Long salonId
+    );
 
     CitaResponse getCitaById(Long id, Long salonId);
 

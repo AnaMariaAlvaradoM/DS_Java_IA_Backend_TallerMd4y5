@@ -2,6 +2,7 @@ package com.salonia.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.salonia.enums.EstadoCita;
+import com.salonia.enums.OrigenCita;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDate;
@@ -22,6 +23,8 @@ public record CitaResponse(
         LocalTime horaFin,
 
         EstadoCita estado,
+
+        OrigenCita origen,
 
         Long clienteId,
 

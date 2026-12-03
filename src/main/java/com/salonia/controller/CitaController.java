@@ -3,6 +3,7 @@ package com.salonia.controller;
 import com.salonia.dto.request.CreateCitaRequest;
 import com.salonia.dto.request.UpdateCitaRequest;
 import com.salonia.dto.request.UpdateEstadoCitaRequest;
+import com.salonia.dto.response.AvailabilityResponse;
 import com.salonia.dto.response.CitaResponse;
 import com.salonia.enums.EstadoCita;
 import com.salonia.service.CitaService;
@@ -46,6 +47,18 @@ public class CitaController {
 
         LocalDate fechaFiltro = fecha != null ? fecha : LocalDate.now();
         return citaService.getAllCitas(salonId, fechaFiltro);
+    }
+
+    @Operation(summary = "Consultar horarios disponibles")
+    @PreAuthorize("hasAnyRole('OWNER', 'RECEPCIONISTA', 'STYLIST', 'CLIENTE')")
+    @GetMapping("/disponibilidad")
+    public AvailabilityResponse getDisponibilidad(
+            @RequestParam Long estilistaId,
+            @RequestParam Long servicioId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            @RequestParam Long salonId) {
+
+        return citaService.getDisponibilidad(estilistaId, servicioId, fecha, salonId);
     }
 
     @Operation(summary = "Obtener cita por id")
