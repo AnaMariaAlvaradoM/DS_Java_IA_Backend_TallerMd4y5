@@ -229,3 +229,48 @@ El registro de estilistas debe seguir el siguiente orden de validaciones:
 **Justificación:** el límite del plan debe validarse primero porque representa una restricción comercial del negocio. Si el salón ha alcanzado su capacidad máxima, no tiene sentido continuar con las demás validaciones. Este orden evita consultas innecesarias a la base de datos, protege el modelo de suscripción de Sillón y permite informar al dueño sobre la necesidad de actualizar su plan.
 
 El estilista únicamente será registrado cuando las tres validaciones se hayan superado correctamente.
+
+### Máquina de estados de las citas
+
+Las citas tienen un ciclo de vida controlado mediante una máquina de estados, que garantiza que cada transición corresponda a una operación válida del negocio.
+
+#### Tabla de transiciones permitidas
+
+| Estado actual | Estado destino | Justificación de negocio |
+|---|---|---|
+| PENDIENTE | CONFIRMADA | El dueño del salón acepta la reserva realizada por el cliente. |
+| PENDIENTE | CANCELADA | El cliente desiste de la reserva o el salón no puede atenderla. |
+| CONFIRMADA | COMPLETADA | El estilista realiza satisfactoriamente el servicio contratado. |
+| CONFIRMADA | CANCELADA | El cliente o el salón solicita cancelar una cita previamente confirmada. |
+| CONFIRMADA | NO_ASISTIO | El cliente no se presenta a la cita programada. |
+
+#### Matriz de transiciones
+
+| Estado actual | PENDIENTE | CONFIRMADA | COMPLETADA | CANCELADA | NO_ASISTIO |
+|---|---|---|---|---|---|
+| PENDIENTE | No | Sí | No | Sí | No |
+| CONFIRMADA | No | No | Sí | Sí | Sí |
+| COMPLETADA | No | No | No | No | No |
+| CANCELADA | No | No | No | No | No |
+| NO_ASISTIO | No | No | No | No | No |
+
+#### Ocupación de la agenda
+
+| Estado | Ocupa agenda | Justificación |
+|---|---|---|
+| PENDIENTE | Sí | Evita que otro cliente reserve el mismo horario mientras se confirma la reserva. |
+| CONFIRMADA | Sí | El horario está comprometido con un cliente. |
+| COMPLETADA | No | El servicio ha finalizado. |
+| CANCELADA | No | El horario queda liberado. |
+| NO_ASISTIO | No | La cita ha finalizado sin prestación del servicio. |
+
+#### Reglas complementarias
+
+- Las citas creadas directamente por el salón comienzan en estado CONFIRMADA.
+- Las reservas realizadas en línea comienzan en estado PENDIENTE.
+- Los estados COMPLETADA, CANCELADA y NO_ASISTIO son finales.
+- Cualquier transición no permitida genera un error HTTP 409.
+- El dueño puede realizar cualquier transición válida dentro de su salón.
+- El estilista únicamente puede cambiar sus propias citas a COMPLETADA o NO_ASISTIO, respetando las transiciones permitidas.
+- Si un estilista intenta modificar una cita ajena, se devuelve HTTP 404.
+- Si un estilista intenta realizar una transición fuera de sus permisos, se devuelve HTTP 403.
