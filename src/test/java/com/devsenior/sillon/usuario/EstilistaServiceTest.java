@@ -74,6 +74,26 @@ class EstilistaServiceTest {
     }
 
     @Test
+    void creaTercerEstilistaEnPro() {
+        Salon salon = salon(Plan.PRO);
+        Servicio corte = servicio(salon, "Corte");
+        when(salonRepository.findById(1L)).thenReturn(Optional.of(salon));
+        when(usuarioRepository.existsByEmail("mateo@correo.com")).thenReturn(false);
+        when(servicioRepository.findByIdInAndSalonId(anyCollection(), eq(1L)))
+                .thenReturn(List.of(corte));
+        when(passwordEncoder.encode("secreta123")).thenReturn("hash");
+        when(usuarioRepository.saveAndFlush(any(Usuario.class)))
+                .thenAnswer(invocacion -> invocacion.getArgument(0));
+
+        EstilistaResponse respuesta = estilistaService.crear(1L,
+                request("mateo@correo.com", List.of(10L)));
+
+        assertEquals("Mateo", respuesta.nombre());
+        assertEquals("mateo@correo.com", respuesta.email());
+        verify(usuarioRepository).saveAndFlush(any(Usuario.class));
+    }
+
+    @Test
     void rechazaCorreoDuplicadoAntesDeBuscarServicios() {
         when(salonRepository.findById(1L)).thenReturn(Optional.of(salon(Plan.GRATIS)));
         when(usuarioRepository.countBySalonIdAndRol(1L, Rol.ESTILISTA)).thenReturn(1L);
