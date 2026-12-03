@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.devsenior.sillon.chat.dto.ConocimientoSalonChat;
 import com.devsenior.sillon.compartido.excepcion.RecursoNoEncontradoException;
 import com.devsenior.sillon.publico.dto.CatalogoPublicoResponse;
 import com.devsenior.sillon.salon.ConfiguracionSalon;
@@ -124,6 +125,33 @@ class CatalogoServiceTest {
         when(salonRepository.findBySlug("inexistente")).thenReturn(Optional.empty());
 
         assertThrows(RecursoNoEncontradoException.class, () -> catalogoService.obtenerCatalogoPorSlug("inexistente"));
+        assertThrows(RecursoNoEncontradoException.class, () -> catalogoService.obtenerConocimientoParaChat("inexistente"));
+    }
+
+    @Test
+    void obtieneConocimientoParaChatConServiciosActivosOSinServicios() {
+        Salon salon = new Salon();
+        salon.setId(1L);
+        salon.setNombre("Barbería La Navaja");
+        salon.setSlug("barberia-la-navaja");
+        salon.setCiudad("Medellín");
+        salon.setDireccion("Calle 10 # 43-20");
+        salon.setConfiguracion(ConfiguracionSalon.porDefecto());
+
+        Servicio corte = crearServicio(10L, "Corte clásico", 45, 35000, true, salon);
+        when(salonRepository.findBySlug("barberia-la-navaja")).thenReturn(Optional.of(salon));
+        when(servicioRepository.findBySalonIdAndActivoTrue(1L)).thenReturn(List.of(corte));
+
+        ConocimientoSalonChat conServicios = catalogoService.obtenerConocimientoParaChat("barberia-la-navaja");
+
+        assertEquals(1L, conServicios.salonId());
+        assertEquals("Barbería La Navaja", conServicios.salonNombre());
+        assertEquals("Calle 10 # 43-20, Medellín", conServicios.direccion());
+        assertEquals("- Corte clásico (45 minutos): $35000", conServicios.catalogo());
+
+        when(servicioRepository.findBySalonIdAndActivoTrue(1L)).thenReturn(List.of());
+        ConocimientoSalonChat sinServicios = catalogoService.obtenerConocimientoParaChat("barberia-la-navaja");
+        assertEquals("No hay servicios disponibles actualmente.", sinServicios.catalogo());
     }
 
     private Servicio crearServicio(Long id, String nombre, int duracion, int precio, boolean activo, Salon salon) {

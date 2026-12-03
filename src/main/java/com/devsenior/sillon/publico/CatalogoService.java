@@ -1,5 +1,6 @@
 package com.devsenior.sillon.publico;
 
+import com.devsenior.sillon.chat.dto.ConocimientoSalonChat;
 import com.devsenior.sillon.compartido.excepcion.RecursoNoEncontradoException;
 import com.devsenior.sillon.publico.dto.CatalogoPublicoResponse;
 import com.devsenior.sillon.publico.dto.EstilistaPublicoDto;
@@ -68,6 +69,31 @@ public class CatalogoService {
 
         String horario = formatearHorario(salon.getConfiguracion());
         return publicoMapper.aCatalogoPublico(salon, horario, serviciosDto, estilistasDto);
+    }
+
+    @Transactional(readOnly = true)
+    public ConocimientoSalonChat obtenerConocimientoParaChat(String slug) {
+        Salon salon = salonRepository.findBySlug(slug)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Salón no encontrado"));
+
+        List<Servicio> serviciosActivos = servicioRepository.findBySalonIdAndActivoTrue(salon.getId());
+        String horario = formatearHorario(salon.getConfiguracion());
+        String catalogo = serviciosActivos.isEmpty()
+                ? "No hay servicios disponibles actualmente."
+                : serviciosActivos.stream()
+                        .map(servicio -> "- " + servicio.getNombre()
+                                + " (" + servicio.getDuracionMinutos() + " minutos): $"
+                                + servicio.getPrecio())
+                        .collect(Collectors.joining("\n"));
+        String direccionCompleta = salon.getDireccion() + ", " + salon.getCiudad();
+
+        return new ConocimientoSalonChat(
+                salon.getId(),
+                salon.getNombre(),
+                direccionCompleta,
+                horario,
+                catalogo
+        );
     }
 
     /**

@@ -1,5 +1,8 @@
 package com.devsenior.sillon.publico;
 
+import com.devsenior.sillon.chat.ChatbotService;
+import com.devsenior.sillon.chat.dto.ChatRequest;
+import com.devsenior.sillon.chat.dto.ChatResponse;
 import com.devsenior.sillon.cita.dto.CitaRequest;
 import com.devsenior.sillon.cita.dto.CitaResponse;
 import com.devsenior.sillon.publico.dto.CatalogoPublicoResponse;
@@ -17,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Endpoints públicos sin autenticación para catálogo, disponibilidad y reservas en línea.
+ * Endpoints públicos sin autenticación para catálogo, disponibilidad, reservas en línea y chatbot.
  */
 @RestController
 @RequestMapping("/api/publico/salones/{slug}")
@@ -26,15 +29,18 @@ public class PublicoController {
     private final CatalogoService catalogoService;
     private final DisponibilidadService disponibilidadService;
     private final ReservaPublicaService reservaPublicaService;
+    private final ChatbotService chatbotService;
 
     public PublicoController(
             CatalogoService catalogoService,
             DisponibilidadService disponibilidadService,
-            ReservaPublicaService reservaPublicaService
+            ReservaPublicaService reservaPublicaService,
+            ChatbotService chatbotService
     ) {
         this.catalogoService = catalogoService;
         this.disponibilidadService = disponibilidadService;
         this.reservaPublicaService = reservaPublicaService;
+        this.chatbotService = chatbotService;
     }
 
     @GetMapping
@@ -61,5 +67,13 @@ public class PublicoController {
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(reservaPublicaService.reservarEnLinea(slug, request));
+    }
+
+    @PostMapping("/chat")
+    public ResponseEntity<ChatResponse> chat(
+            @PathVariable String slug,
+            @Valid @RequestBody ChatRequest request
+    ) {
+        return ResponseEntity.ok(chatbotService.conversar(slug, request));
     }
 }
