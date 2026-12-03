@@ -36,3 +36,10 @@
 - No agregar dependencias sin preguntar.
 - Un commit por paso en verde.
 - Código compatible con Java 17 (release 17): sin características de Java 21 o superior (por ejemplo, sin pattern matching en switch ni SequencedCollection).
+
+## Traspaso entre agentes
+- Este proyecto lo trabajan varios agentes (Copilot, OpenCode, Claude). Antes de empezar, leer SPEC.md, AGENTS.md y PROGRESO.md.
+- Implementar SOLO la fase indicada. No adelantar fases.
+- No releer todo el repositorio: mirar solo los archivos de la fase y PROGRESO.md.
+- No leer, mostrar ni copiar secrets.properties.
+- Al terminar: correr `.\mvnw clean compile` y actualizar PROGRESO.md (hecho, pendiente, decisiones).
