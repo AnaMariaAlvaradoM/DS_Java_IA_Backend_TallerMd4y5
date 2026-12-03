@@ -273,3 +273,31 @@ Cobros reales (solo modo prueba) y pagos del cliente final al salón (Stripe Con
 - [ ] Pagar `PRO` con tarjeta de prueba actualiza el salón a `PRO`, suma `300` créditos y permite crear el 3.º estilista.
 - [ ] Reenviar un evento ya procesado devuelve `procesado: false` sin duplicar créditos.
 - [ ] Webhook sin firma responde `400`; un `ESTILISTA` intentando pagar recibe `403`.
+
+---
+
+# SPEC · Sillón · Fase 7: el motor de IA
+
+## Problema
+Las llamadas a modelos de IA pueden fallar, tardar o consumir presupuesto sin control si no cuentan con fallback, medición de costos y descuento atómico de créditos.
+
+## Objetivo de la fase 7
+Integrar el motor de IA con `RestClient`, respaldo entre proveedores, carga de prompts desde archivos, validación JSON y servicio de créditos por respuesta.
+
+## Fuera de alcance (llega después)
+Endpoints de recordatorio y chatbot (Fases 8 y 9).
+
+## Reglas de negocio
+1. Sin SDKs de IA ni Spring AI: llamadas HTTP con `RestClient`, prefijo de configuración `sillon.ia` y URL OpenAI/Gemini leída de `sillon.ia.openai.url`.
+2. Fallback entre proveedor principal (formato OpenAI/Gemini) y respaldo (formato Claude). Errores `400`/`401`/`403`/`404` se loguean como `ERROR`; temporales (`429`, `5xx`, timeout) como `WARN`. Si todos fallan → `503`.
+3. Nunca registrar en logs llaves de API ni mensajes de clientes.
+4. Créditos: verificar saldo (`0` → `402` sin llamar IA) y consumir con actualización atómica en BD para evitar saldos negativos por concurrencia.
+5. Orden obligatorio en toda función con IA (fuera de `@Transactional`): (1) validar dominio, (2) verificar créditos, (3) cargar prompt y llamar IA, (4) consumir 1 crédito, (5) leer y validar JSON (`502` si falla), (6) aplicar reglas y responder.
+
+## Componentes clave
+- `ia/`: interfaz `ProveedorIA`, proveedor formato OpenAI (Gemini), proveedor formato Claude, asistente con fallback, propiedades `sillon.ia.*`, fábrica HTTP con timeout, `BibliotecaPrompts`, `LectorJsonIA` y `FacturaIA` (`proveedor`, `modelo`, `tokensEntrada`, `tokensSalida`, `costoEstimadoUsd`, `milisegundos`).
+- Servicio de créditos (`verificar` y `consumir` atómico en BD).
+
+## Criterios de aceptación
+- [ ] Ninguna llamada HTTP a proveedores de IA se ejecuta dentro de una transacción de base de datos.
+- [ ] Con llave de Gemini inválida y respaldo no disponible, el log muestra `ERROR` y el flujo devuelve `503`.
