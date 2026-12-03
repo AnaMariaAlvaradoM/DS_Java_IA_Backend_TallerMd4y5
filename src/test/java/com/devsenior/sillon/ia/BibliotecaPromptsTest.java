@@ -41,6 +41,19 @@ class BibliotecaPromptsTest {
     }
 
     @Test
+    void elPromptDeChatbotPideLasClavesYUsaLasCincoVariables() {
+        String prompt = biblioteca.cargar("chatbot");
+
+        assertTrue(prompt.contains("{{salon}}"));
+        assertTrue(prompt.contains("{{direccion}}"));
+        assertTrue(prompt.contains("{{horario}}"));
+        assertTrue(prompt.contains("{{catalogo}}"));
+        assertTrue(prompt.contains("{{cliente}}"));
+        assertTrue(prompt.contains("\"respuesta\""));
+        assertTrue(prompt.contains("\"escalar\""));
+    }
+
+    @Test
     void rechazaNombresConRuta() {
         assertThrows(IllegalArgumentException.class, () -> biblioteca.cargar("../secreto"));
     }
