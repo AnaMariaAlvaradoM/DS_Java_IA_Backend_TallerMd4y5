@@ -9,6 +9,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     Optional<Usuario> findByEmail(String email);
 
+    Optional<Usuario> findByIdAndSalonIdAndRol(Long id, Long salonId, Rol rol);
+
     boolean existsByEmail(String email);
 
     long countBySalonIdAndRol(Long salonId, Rol rol);
