@@ -69,4 +69,42 @@ class BibliotecaPromptsTest {
 
         assertTrue(exception.getMessage().contains("tiene variables sin reemplazar"));
     }
+
+    @Test
+    @DisplayName("cargar_recordatorioConTresVariables_reemplazaSalonClienteYDatos")
+    void cargar_recordatorioConTresVariables_reemplazaSalonClienteYDatos() {
+        String datos = """
+                Servicio: Corte clásico (45 minutos)
+                Estilista: Sara Mejía
+                Fecha: martes 20 de octubre
+                Hora: 10:30 a. m.
+                Valor: $35.000
+                Dirección: Calle 10 # 43-20, Medellín""";
+
+        String prompt = bibliotecaPrompts.cargar("recordatorio", Map.of(
+                "salon", "Sillón Studio",
+                "cliente", "Laura Ruiz",
+                "datos", datos
+        ));
+
+        assertTrue(prompt.contains("Sillón Studio"));
+        assertTrue(prompt.contains("Laura Ruiz"));
+        assertTrue(prompt.contains(datos));
+        assertTrue(prompt.contains("\"mensaje\""));
+        assertFalse(prompt.contains("{{"));
+    }
+
+    @Test
+    @DisplayName("cargar_recordatorioSinAlgunaVariable_lanzaIllegalStateException")
+    void cargar_recordatorioSinAlgunaVariable_lanzaIllegalStateException() {
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> bibliotecaPrompts.cargar("recordatorio", Map.of(
+                        "salon", "Sillón Studio",
+                        "cliente", "Laura Ruiz"
+                ))
+        );
+
+        assertTrue(exception.getMessage().contains("tiene variables sin reemplazar"));
+    }
 }

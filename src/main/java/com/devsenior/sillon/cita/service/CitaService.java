@@ -1,5 +1,6 @@
 package com.devsenior.sillon.cita.service;
 
+import com.devsenior.sillon.cita.dto.DatosRecordatorioCita;
 import com.devsenior.sillon.cita.dto.RespuestaCita;
 import com.devsenior.sillon.cita.dto.SolicitudCita;
 import com.devsenior.sillon.cita.mapper.CitaMapper;
@@ -23,11 +24,14 @@ import com.devsenior.sillon.usuario.repository.UsuarioRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.text.NumberFormat;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class CitaService {
@@ -35,6 +39,12 @@ public class CitaService {
     private static final List<EstadoCita> ESTADOS_OCUPAN_AGENDA = Arrays.stream(EstadoCita.values())
             .filter(EstadoCita::ocupaAgenda)
             .toList();
+
+    private static final Locale LOCALE_COLOMBIA = Locale.forLanguageTag("es-CO");
+    private static final DateTimeFormatter FORMATO_FECHA_RECORDATORIO =
+            DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", LOCALE_COLOMBIA);
+    private static final DateTimeFormatter FORMATO_HORA_RECORDATORIO =
+            DateTimeFormatter.ofPattern("h:mm a", LOCALE_COLOMBIA);
 
     private final CitaRepository citaRepository;
     private final SalonRepository salonRepository;
@@ -137,6 +147,64 @@ public class CitaService {
         cita.setEstado(nuevoEstado);
         Cita actualizada = citaRepository.saveAndFlush(cita);
         return citaMapper.aRespuesta(actualizada);
+    }
+
+    /**
+     * Construye los datos verificados en español de Colombia para redactar el recordatorio de una cita.
+     */
+    @Transactional(readOnly = true)
+    public DatosRecordatorioCita obtenerDatosRecordatorio(Long salonId, Long citaId) {
+        if (salonId == null || citaId == null) {
+            throw new RecursoNoEncontradoException("Cita no encontrada.");
+        }
+
+        Cita cita = citaRepository.findByIdAndSalonId(citaId, salonId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Cita no encontrada."));
+
+        if (!cita.getEstado().ocupaAgenda()) {
+            throw new ReglaDeNegocioException(
+                    "Solo se pueden generar recordatorios para citas pendientes o confirmadas.");
+        }
+
+        Salon salon = cita.getSalon();
+        Cliente cliente = cita.getCliente();
+        return new DatosRecordatorioCita(
+                salon.getNombre(),
+                cliente.getNombre(),
+                cliente.getTelefono(),
+                formatearDatosVerificados(cita)
+        );
+    }
+
+    private String formatearDatosVerificados(Cita cita) {
+        Servicio servicio = cita.getServicio();
+        Salon salon = cita.getSalon();
+        String fecha = FORMATO_FECHA_RECORDATORIO.format(cita.getInicio());
+        String hora = normalizarEspacios(FORMATO_HORA_RECORDATORIO.format(cita.getInicio()));
+        String valor = "$" + NumberFormat.getIntegerInstance(LOCALE_COLOMBIA).format(cita.getPrecio());
+        String direccion = formatearDireccion(salon);
+
+        return String.join("\n",
+                "Servicio: " + servicio.getNombre() + " (" + servicio.getDuracionMinutos() + " minutos)",
+                "Estilista: " + cita.getEstilista().getNombre(),
+                "Fecha: " + fecha,
+                "Hora: " + hora,
+                "Valor: " + valor,
+                "Dirección: " + direccion
+        );
+    }
+
+    private String normalizarEspacios(String texto) {
+        return texto.replace('\u00A0', ' ').replace('\u202F', ' ');
+    }
+
+    private String formatearDireccion(Salon salon) {
+        String direccion = salon.getDireccion() != null ? salon.getDireccion().trim() : "";
+        String ciudad = salon.getCiudad() != null ? salon.getCiudad().trim() : "";
+        if (!direccion.isEmpty() && !ciudad.isEmpty()) {
+            return direccion + ", " + ciudad;
+        }
+        return !direccion.isEmpty() ? direccion : ciudad;
     }
 
     private RespuestaCita agendar(

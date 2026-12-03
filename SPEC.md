@@ -301,3 +301,32 @@ Endpoints de recordatorio y chatbot (Fases 8 y 9).
 ## Criterios de aceptación
 - [ ] Ninguna llamada HTTP a proveedores de IA se ejecuta dentro de una transacción de base de datos.
 - [ ] Con llave de Gemini inválida y respaldo no disponible, el log muestra `ERROR` y el flujo devuelve `503`.
+
+---
+
+# SPEC · Sillón · Fase 8: recordatorio con IA
+
+## Problema
+Redactar recordatorios manuales para cada cita quita tiempo al dueño, pero dejar que la IA invente fechas o precios generaría errores graves con el cliente.
+
+## Objetivo de la fase 8
+Generar borradores de recordatorio para WhatsApp donde Java calcula y verifica todos los datos y la IA solo redacta el mensaje.
+
+## Fuera de alcance (llega después)
+Envío real por WhatsApp y recordatorios programados automáticamente.
+
+## Reglas de negocio
+1. Solo aplica a citas del salón en estado `PENDIENTE` o `CONFIRMADA` (otro estado → `409`, sin gastar créditos; cita de otro salón → `404`).
+2. Java arma las 6 líneas verificadas: Servicio (con duración), Estilista, Fecha (español Colombia), Hora (`10:30 a. m.` reemplazando el espacio invisible por espacio normal), Valor (`$35.000`) y Dirección.
+3. El prompt vive en `src/main/resources/prompts/recordatorio.txt` con variables `salon`, `cliente` y `datos`, exigiendo responder solo un JSON con la clave exacta **`mensaje`** (borrador revisado por persona, de usted, máx. 4 frases, sin inventar datos ni descuentos).
+4. Se valida que `mensaje` exista, no esté vacío y tenga máximo `700` caracteres (`502` si incumple).
+
+## Endpoints
+
+| Método | Ruta | Rol | Request | Respuesta |
+|---|---|---|---|---|
+| POST | `/api/citas/{id}/recordatorio` | `DUENO` | — | `200`: `citaId`, `telefonoCliente`, `mensaje`, `creditosRestantes`, `factura` · `402` · `404` · `409` · `502` · `503` |
+
+## Criterios de aceptación
+- [ ] El recordatorio de una cita válida incluye estilista y hora, devuelve `factura` y descuenta 1 crédito.
+- [ ] Pedir recordatorio de una cita `COMPLETADA` devuelve `409` y no descuenta créditos.

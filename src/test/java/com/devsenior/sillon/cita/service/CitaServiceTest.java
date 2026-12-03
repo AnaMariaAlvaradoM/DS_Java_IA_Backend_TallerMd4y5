@@ -1,5 +1,6 @@
 package com.devsenior.sillon.cita.service;
 
+import com.devsenior.sillon.cita.dto.DatosRecordatorioCita;
 import com.devsenior.sillon.cita.dto.RespuestaCita;
 import com.devsenior.sillon.cita.dto.SolicitudCita;
 import com.devsenior.sillon.cita.mapper.CitaMapper;
@@ -37,8 +38,10 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -386,6 +389,71 @@ class CitaServiceTest {
         assertThrows(ReglaDeNegocioException.class, () ->
                 citaService.cambiarEstado(1L, 100L, 99L, Rol.DUENO, EstadoCita.PENDIENTE));
         verify(citaRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void obtenerDatosRecordatorioDebeFormatearDatosVerificadosParaCitaConfirmada() {
+        salon.setDireccion("Calle 10 # 43-20");
+        salon.setCiudad("Medellín");
+        estilista.setNombre("Sara Mejía");
+
+        Cita cita = crearCitaEntidad(100L, EstadoCita.CONFIRMADA, estilista);
+        cita.setInicio(LocalDateTime.of(2026, 10, 20, 10, 30));
+        cita.setFin(LocalDateTime.of(2026, 10, 20, 11, 15));
+        cita.setPrecio(35000);
+        when(citaRepository.findByIdAndSalonId(100L, 1L)).thenReturn(Optional.of(cita));
+
+        DatosRecordatorioCita resultado = citaService.obtenerDatosRecordatorio(1L, 100L);
+
+        assertEquals("Salón Central", resultado.nombreSalon());
+        assertEquals("Laura Ruiz", resultado.nombreCliente());
+        assertEquals("+573001112233", resultado.telefonoCliente());
+        assertEquals("""
+                Servicio: Corte clásico (45 minutos)
+                Estilista: Sara Mejía
+                Fecha: martes 20 de octubre
+                Hora: 10:30 a. m.
+                Valor: $35.000
+                Dirección: Calle 10 # 43-20, Medellín""", resultado.datos());
+        assertTrue(resultado.datos().contains("10:30 a. m."));
+        assertFalse(resultado.datos().contains("\u00A0"));
+        assertFalse(resultado.datos().contains("\u202F"));
+    }
+
+    @Test
+    void obtenerDatosRecordatorioDebePermitirCitaPendienteYNormalizarHoraTarde() {
+        salon.setDireccion("Carrera 45 # 12-30");
+        salon.setCiudad("Bogotá");
+
+        Cita cita = crearCitaEntidad(101L, EstadoCita.PENDIENTE, estilista);
+        cita.setInicio(LocalDateTime.of(2026, 12, 10, 15, 5));
+        cita.setFin(LocalDateTime.of(2026, 12, 10, 15, 50));
+        when(citaRepository.findByIdAndSalonId(101L, 1L)).thenReturn(Optional.of(cita));
+
+        DatosRecordatorioCita resultado = citaService.obtenerDatosRecordatorio(1L, 101L);
+
+        assertTrue(resultado.datos().contains("Hora: 3:05 p. m."));
+        assertFalse(resultado.datos().contains("\u00A0"));
+        assertFalse(resultado.datos().contains("\u202F"));
+    }
+
+    @Test
+    void obtenerDatosRecordatorioDebeLanzar409ParaEstadosNoPendienteNiConfirmada() {
+        for (EstadoCita estado : List.of(EstadoCita.COMPLETADA, EstadoCita.CANCELADA, EstadoCita.NO_ASISTIO)) {
+            Cita cita = crearCitaEntidad(102L, estado, estilista);
+            when(citaRepository.findByIdAndSalonId(102L, 1L)).thenReturn(Optional.of(cita));
+
+            assertThrows(ReglaDeNegocioException.class, () ->
+                    citaService.obtenerDatosRecordatorio(1L, 102L));
+        }
+    }
+
+    @Test
+    void obtenerDatosRecordatorioDebeLanzar404SiCitaNoExisteOEsDeOtroSalon() {
+        when(citaRepository.findByIdAndSalonId(999L, 1L)).thenReturn(Optional.empty());
+
+        assertThrows(RecursoNoEncontradoException.class, () ->
+                citaService.obtenerDatosRecordatorio(1L, 999L));
     }
 
     private Cita crearCitaEntidad(Long id, EstadoCita estado, Usuario estilistaCita) {
