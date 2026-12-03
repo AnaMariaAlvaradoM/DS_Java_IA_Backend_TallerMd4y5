@@ -39,7 +39,9 @@ public class JwtService {
     public String generarToken(String email, String rol, Long salonId) {
 
         Date ahora = Date.from(clock.instant());
-        Date expira = new Date(ahora.getTime() + (expiracionMinutos * 60 ));
+        Date expira = new Date(
+                ahora.getTime() + (expiracionMinutos * 60 * 1000L)
+        );
 
         return Jwts.builder()
                 .subject(email)
