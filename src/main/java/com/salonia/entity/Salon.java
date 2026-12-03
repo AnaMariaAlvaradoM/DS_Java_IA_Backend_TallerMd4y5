@@ -36,6 +36,18 @@ public class Salon {
     @Column(nullable = false)
     private Boolean activo = true;
 
+    @Column(unique = true)
+    private String slug;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Plan plan = Plan.GRATIS;
+
+    @Column(nullable = false)
+    private Integer creditosIa = 10;
+
+    private String stripeSuscripcionId;
+
     @OneToMany(mappedBy = "salon", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Usuario> usuarios = new ArrayList<>();
 

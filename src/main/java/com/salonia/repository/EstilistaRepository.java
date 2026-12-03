@@ -6,4 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface EstilistaRepository extends JpaRepository<Estilista, Long> {
+    long countBySalonId(Long salonId);
 }

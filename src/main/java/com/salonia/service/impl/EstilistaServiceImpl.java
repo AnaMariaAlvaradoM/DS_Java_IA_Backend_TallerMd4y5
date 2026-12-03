@@ -4,8 +4,10 @@ import com.salonia.dto.request.CreateEstilistaRequest;
 import com.salonia.dto.request.UpdateEstilistaRequest;
 import com.salonia.dto.response.EstilistaResponse;
 import com.salonia.entity.Estilista;
+import com.salonia.entity.Plan;
 import com.salonia.entity.Salon;
 import com.salonia.exception.EntityNotFoundException;
+import com.salonia.exception.PaymentRequiredException;
 import com.salonia.repository.EstilistaRepository;
 import com.salonia.repository.SalonRepository;
 import com.salonia.service.EstilistaService;
@@ -24,6 +26,11 @@ public class EstilistaServiceImpl implements EstilistaService {
     @Override
     public EstilistaResponse createEstilista(CreateEstilistaRequest request, Long salonId) {
         Salon salon = findSalonById(salonId);
+        if (salon.getPlan() == Plan.GRATIS
+                && estilistaRepository.countBySalonId(salonId) >= 2) {
+            throw new PaymentRequiredException(
+                    "El plan GRATIS permite máximo 2 estilistas. Actualice a PRO para agregar más.");
+        }
         Estilista estilista = new Estilista();
         estilista.setNombre(request.nombre());
         estilista.setEspecialidad(request.especialidad());
