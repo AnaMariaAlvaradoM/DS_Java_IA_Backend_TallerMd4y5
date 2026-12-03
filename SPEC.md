@@ -216,3 +216,16 @@ Mejoras de entrevista no autorizadas para esta entrega: selección de estilistas
 - Confirmar las propuestas de la sección 6 antes de tratarlas como decisiones definitivas. En particular, tratamiento de excedentes al bajar de PRO, nombre de cliente existente y citas afectadas por cambios de horario/servicio.
 - Revisar la justificación del orden de validaciones de estilistas en fase 3; no delegar decisiones de negocio ni modificar pruebas para forzar resultados.
 - Registrar la entrevista y las correcciones reales en BITACORA-IA.md. La SPEC no acredita funcionalidades implementadas ni pruebas ejecutadas.
+
+
+### Orden de validaciones para el registro de estilistas
+
+El registro de estilistas debe seguir el siguiente orden de validaciones:
+
+1. **Límite del plan (402):** verificar si el salón tiene permitido registrar más estilistas según su plan contratado. El plan GRATIS permite un máximo de dos estilistas, mientras que el plan PRO no tiene esta limitación.
+2. **Correo único (409):** comprobar que el correo electrónico no esté registrado previamente en el sistema, evitando duplicidad de usuarios.
+3. **Servicios del salón (404):** verificar que todos los servicios asignados al estilista existan y pertenezcan al salón autenticado, garantizando el aislamiento de datos.
+
+**Justificación:** el límite del plan debe validarse primero porque representa una restricción comercial del negocio. Si el salón ha alcanzado su capacidad máxima, no tiene sentido continuar con las demás validaciones. Este orden evita consultas innecesarias a la base de datos, protege el modelo de suscripción de Sillón y permite informar al dueño sobre la necesidad de actualizar su plan.
+
+El estilista únicamente será registrado cuando las tres validaciones se hayan superado correctamente.

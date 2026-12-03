@@ -1,17 +1,11 @@
 package com.devsenior.sillon.usuario;
 
 import com.devsenior.sillon.salon.Salon;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import com.devsenior.sillon.servicio.Servicio;
+import jakarta.persistence.*;
+
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "usuarios")
@@ -40,6 +34,14 @@ public class Usuario {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "salon_id", nullable = false)
     private Salon salon;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "estilista_servicios",
+            joinColumns = @JoinColumn(name = "estilista_id"),
+            inverseJoinColumns = @JoinColumn(name = "servicio_id")
+    )
+    private Set<Servicio> servicios = new HashSet<>();
 
     public Usuario() {
     }
@@ -103,5 +105,19 @@ public class Usuario {
 
     public void setSalon(Salon salon) {
         this.salon = salon;
+    }
+
+    public Set<Servicio> getServicios() {
+        return servicios;
+    }
+
+    public void setServicios(Set<Servicio> servicios) {
+        this.servicios = servicios;
+    }
+
+    public boolean ofreceServicio(Long servicioId) {
+        return servicios.stream()
+                .anyMatch(servicio ->
+                        servicio.getId().equals(servicioId));
     }
 }
