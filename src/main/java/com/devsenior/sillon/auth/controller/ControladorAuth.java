@@ -4,6 +4,7 @@ import com.devsenior.sillon.auth.dto.RespuestaAuth;
 import com.devsenior.sillon.auth.dto.SolicitudLogin;
 import com.devsenior.sillon.auth.dto.SolicitudRegistro;
 import com.devsenior.sillon.auth.service.ServicioAuth;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/auth")
+@Tag(name = "1 Autenticación", description = "Registro de salón y dueño e inicio de sesión")
 public class ControladorAuth {
 
     private final ServicioAuth servicioAuth;

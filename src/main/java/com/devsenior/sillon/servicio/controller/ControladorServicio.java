@@ -1,9 +1,12 @@
 package com.devsenior.sillon.servicio.controller;
 
+import com.devsenior.sillon.compartido.configuracion.ConfiguracionOpenApi;
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 import com.devsenior.sillon.servicio.dto.RespuestaServicio;
 import com.devsenior.sillon.servicio.dto.SolicitudServicio;
 import com.devsenior.sillon.servicio.service.ServicioService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +26,8 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/servicios")
+@Tag(name = "3 Servicios", description = "Catálogo de servicios del salón")
+@SecurityRequirement(name = ConfiguracionOpenApi.ESQUEMA_BEARER)
 public class ControladorServicio {
 
     private final ServicioService servicioService;

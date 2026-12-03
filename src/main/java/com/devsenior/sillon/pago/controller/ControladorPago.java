@@ -1,11 +1,14 @@
 package com.devsenior.sillon.pago.controller;
 
+import com.devsenior.sillon.compartido.configuracion.ConfiguracionOpenApi;
 import com.devsenior.sillon.pago.dto.RespuestaSesionPago;
 import com.devsenior.sillon.pago.dto.RespuestaWebhook;
 import com.devsenior.sillon.pago.model.TipoCompra;
 import com.devsenior.sillon.pago.service.ServicioPago;
 import com.devsenior.sillon.pago.service.ServicioWebhook;
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +26,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/pagos")
+@Tag(name = "7 Pagos", description = "Suscripción PRO, compra de créditos y webhook de Stripe")
 public class ControladorPago {
 
     private final ServicioPago servicioPago;
@@ -34,6 +38,7 @@ public class ControladorPago {
     }
 
     @PostMapping("/suscripcion")
+    @SecurityRequirement(name = ConfiguracionOpenApi.ESQUEMA_BEARER)
     public ResponseEntity<RespuestaSesionPago> iniciarSuscripcion(
             @AuthenticationPrincipal UsuarioPrincipal principal
     ) {
@@ -45,6 +50,7 @@ public class ControladorPago {
     }
 
     @PostMapping("/creditos")
+    @SecurityRequirement(name = ConfiguracionOpenApi.ESQUEMA_BEARER)
     public ResponseEntity<RespuestaSesionPago> comprarCreditos(
             @AuthenticationPrincipal UsuarioPrincipal principal
     ) {

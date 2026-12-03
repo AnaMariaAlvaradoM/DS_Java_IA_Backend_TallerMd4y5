@@ -10,6 +10,8 @@ import com.devsenior.sillon.salon.repository.SalonRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 /**
  * Casos de uso para consultar y configurar el salón del usuario autenticado.
  */
@@ -52,6 +54,16 @@ public class ServicioSalon {
 
         Salon salonActualizado = salonRepository.save(salon);
         return RespuestaSalon.desde(salonActualizado);
+    }
+
+    /**
+     * Lista todos los salones registrados para la vista administrativa.
+     */
+    @Transactional(readOnly = true)
+    public List<RespuestaSalon> listarTodos() {
+        return salonRepository.findAll().stream()
+                .map(RespuestaSalon::desde)
+                .toList();
     }
 
     private Salon buscarSalonPorId(Long salonId) {

@@ -10,6 +10,7 @@ import com.devsenior.sillon.publico.dto.RespuestaCatalogoPublico;
 import com.devsenior.sillon.publico.dto.RespuestaDisponibilidad;
 import com.devsenior.sillon.publico.service.CatalogoService;
 import com.devsenior.sillon.publico.service.DisponibilidadService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +29,7 @@ import java.time.LocalDate;
  */
 @RestController
 @RequestMapping("/api/publico/salones")
+@Tag(name = "0 Público", description = "Catálogo público, disponibilidad, reservas en línea y chatbot")
 public class ControladorPublico {
 
     private final CatalogoService catalogoService;

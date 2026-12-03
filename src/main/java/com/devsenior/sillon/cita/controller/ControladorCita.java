@@ -4,7 +4,10 @@ import com.devsenior.sillon.cita.dto.RespuestaCita;
 import com.devsenior.sillon.cita.dto.SolicitudCambioEstado;
 import com.devsenior.sillon.cita.dto.SolicitudCita;
 import com.devsenior.sillon.cita.service.CitaService;
+import com.devsenior.sillon.compartido.configuracion.ConfiguracionOpenApi;
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -24,6 +27,8 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/citas")
+@Tag(name = "6 Agenda", description = "Gestión de citas y cambios de estado")
+@SecurityRequirement(name = ConfiguracionOpenApi.ESQUEMA_BEARER)
 public class ControladorCita {
 
     private final CitaService citaService;

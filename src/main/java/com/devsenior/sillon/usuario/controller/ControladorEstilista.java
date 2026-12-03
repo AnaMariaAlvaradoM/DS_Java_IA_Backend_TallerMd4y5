@@ -1,9 +1,12 @@
 package com.devsenior.sillon.usuario.controller;
 
+import com.devsenior.sillon.compartido.configuracion.ConfiguracionOpenApi;
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 import com.devsenior.sillon.usuario.dto.RespuestaEstilista;
 import com.devsenior.sillon.usuario.dto.SolicitudEstilista;
 import com.devsenior.sillon.usuario.service.EstilistaService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +24,8 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/estilistas")
+@Tag(name = "4 Estilistas", description = "Gestión de estilistas del salón")
+@SecurityRequirement(name = ConfiguracionOpenApi.ESQUEMA_BEARER)
 public class ControladorEstilista {
 
     private final EstilistaService estilistaService;

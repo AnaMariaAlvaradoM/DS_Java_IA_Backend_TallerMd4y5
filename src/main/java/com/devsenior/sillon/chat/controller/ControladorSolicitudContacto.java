@@ -2,7 +2,10 @@ package com.devsenior.sillon.chat.controller;
 
 import com.devsenior.sillon.chat.dto.RespuestaSolicitudContacto;
 import com.devsenior.sillon.chat.service.SolicitudContactoService;
+import com.devsenior.sillon.compartido.configuracion.ConfiguracionOpenApi;
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +21,8 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/solicitudes")
+@Tag(name = "8 Solicitudes", description = "Solicitudes de contacto escaladas por el chatbot")
+@SecurityRequirement(name = ConfiguracionOpenApi.ESQUEMA_BEARER)
 public class ControladorSolicitudContacto {
 
     private final SolicitudContactoService solicitudContactoService;
