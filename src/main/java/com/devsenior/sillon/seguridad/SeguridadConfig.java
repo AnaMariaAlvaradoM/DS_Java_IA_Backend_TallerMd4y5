@@ -53,6 +53,7 @@ public class SeguridadConfig {
                         .permitAll()
                         .requestMatchers("/api/salon", "/api/salon/**").hasRole("DUENO")
                         .requestMatchers(HttpMethod.POST, "/api/servicios", "/api/servicios/**").hasRole("DUENO")
+                        .requestMatchers(HttpMethod.PUT, "/api/servicios", "/api/servicios/**").hasRole("DUENO")
                         .requestMatchers(HttpMethod.GET, "/api/servicios", "/api/servicios/**")
                         .hasAnyRole("DUENO", "ESTILISTA")
                         .requestMatchers("/api/estilistas", "/api/estilistas/**").hasRole("DUENO")
