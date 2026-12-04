@@ -1,279 +1,139 @@
-# 💈 Sillón · Proyecto integrador Módulos 4 y 5
+# 💈 Sillón · Backend SaaS Multi-tenant
 
-**Java AI Engineer · Dev Senior Code**
-
----
-
-## ¿Qué es esto?
-
-### El proyecto
-Vas a construir **Sillón**: un SaaS de agenda para barberías y salones de belleza.
-API en Java con Spring Boot, JWT, Stripe, IA, Swagger y despliegue en Render.
-
-### Dónde está el enunciado
-El enunciado completo (negocio, reglas, contrato de la API y paso a paso) está en el **PDF que te compartió la profe**.
-Este README solo explica **cómo entregar y cómo se califica**.
-
-### La calificación es automática
-Construyes el proyecto en **tu fork** y abres **un solo Pull Request**.
-Cada vez que haces `git push`, un robot califica tu proyecto y te deja la nota en el PR.
-No tienes que esperar a nadie: corriges, subes y la nota se actualiza sola.
-
-### ¿Qué es una prueba automática?
-**Técnica:** código que llama a tu API, revisa la respuesta (código HTTP y datos) y dice si cumple o no lo esperado.
-
-**En la vida real:** es el inspector de la revisión técnico-mecánica.
-No le importa cómo arreglaste el carro: revisa frenos, luces y emisiones contra una lista, y aprueba o rechaza.
+Sillón es una API REST multi-inquilino para gestionar salones de belleza y barberías: centraliza catálogo, equipo, agenda sin cruces, reservas en línea, suscripciones con Stripe y atención automatizada con IA.  
+Cada salón opera de forma aislada bajo su propio espacio, con zona horaria `America/Bogota`, control de créditos de IA y webhooks idempotentes.
 
 ---
 
-## Qué hace el calificador en cada push
+## 🌐 Producción y Documentación (Swagger)
 
-### Los pasos
-1. Compila tu proyecto con Maven.
-2. Corre **tus** tests JUnit.
-3. Arranca **tu** API con MySQL, un simulador oficial de Stripe y una **IA simulada** (sin costo y sin llaves).
-4. Corre la **colección oficial** de Postman: más de 100 pruebas contra tu API.
-5. Revisa tu repositorio (SPEC, bitácora, colección, Dockerfile, secretos…).
-6. Prueba tu API desplegada en Render (la URL que pongas en tu README).
-
-### La nota
-`nota = 5 × pruebas aprobadas ÷ pruebas totales`, con un decimal.
-Cada prueba vale lo mismo, así que los criterios con más reglas pesan más.
+- **Producción (Render):** https://sillon-app.onrender.com
+- **Swagger UI:** https://sillon-app.onrender.com/swagger-ui.html
+- **OpenAPI JSON:** https://sillon-app.onrender.com/v3/api-docs
 
 ---
 
-## Los 9 criterios
+## 🛠️ Stack Tecnológico
 
-| # | Criterio | Pruebas | Peso aprox. |
+- **Lenguaje y Framework:** Java 17, Spring Boot 4.1.3, Maven (`mvnw`)
+- **Seguridad:** Spring Security + JWT (`jjwt` 0.13.0) sin estado (`STATELESS`)
+- **Persistencia:** Spring Data JPA / Hibernate
+- **Bases de datos:** MySQL (local) · PostgreSQL / Supabase (producción)
+- **Pagos:** Stripe (`stripe-java` 33.4.2) + verificación de firma de webhooks
+- **Inteligencia Artificial:** Gemini (vía endpoint compatible con OpenAI) con respaldo en Claude
+- **Documentación API:** Springdoc OpenAPI / Swagger UI (`3.1.0`)
+- **Pruebas:** JUnit 5 + Mockito
+- **Contenedor y Despliegue:** Docker multietapa (`eclipse-temurin:17-jre`) en Render
+
+---
+
+## 🚀 Cómo correrlo en local
+
+### 1. Base de datos (MySQL)
+Crea una base de datos local en MySQL:
+
+```sql
+CREATE DATABASE sillon;
+```
+
+### 2. Configurar `secrets.properties`
+Copia la plantilla `secrets.example.properties` en la raíz del proyecto como `secrets.properties` (ignorado por Git) y completa tus credenciales locales:
+
+- **Windows (PowerShell):**
+  ```powershell
+  Copy-Item secrets.example.properties secrets.properties
+  ```
+- **Linux / macOS:**
+  ```bash
+  cp secrets.example.properties secrets.properties
+  ```
+
+Asegúrate de definir las propiedades que lee `src/main/resources/application.properties` (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` de al menos 32 caracteres, llaves de Stripe y `GEMINI_API_KEY`).
+
+### 3. Escuchar webhooks con Stripe CLI
+En una terminal aparte, inicia sesión y reenvía los eventos locales de Stripe al endpoint del backend:
+
+```bash
+stripe listen --forward-to localhost:8080/api/pagos/webhook
+```
+
+Copia el secreto `whsec_...` que imprime la CLI y colócalo en `STRIPE_WEBHOOK_SECRET` dentro de `secrets.properties`.
+
+### 4. Arrancar la aplicación y ejecutar pruebas
+- **Arrancar en local:**
+  - Windows (PowerShell): `.\mvnw.cmd spring-boot:run`
+  - Linux / macOS: `./mvnw spring-boot:run`
+- **Ejecutar pruebas unitarias:**
+  - Windows (PowerShell): `.\mvnw.cmd test`
+  - Linux / macOS: `./mvnw test`
+
+Una vez arriba, Swagger estará disponible en `http://localhost:8080/swagger-ui.html`.
+
+---
+
+## 🧪 Cómo verificarlo (Postman y Stripe)
+
+> **Nota:** Sección lista para completar en cuanto se agregue la colección en `postman/`.
+
+- **Colección:** `<!-- TODO: ruta del archivo .postman_collection.json -->`
+- **Entornos:** `<!-- TODO: nombres de entornos (ej. local y produccion) -->`
+- **Carpetas a ejecutar:** `<!-- TODO: orden de carpetas a correr en Collection Runner -->`
+- **Tarjeta de prueba (Stripe Sandbox):** `4242 4242 4242 4242` · cualquier fecha futura (ej. `12/30`) · cualquier CVC de 3 dígitos (ej. `123`).
+
+---
+
+## 📡 Tabla de Endpoints
+
+| Método | Ruta | Acceso / Rol | Descripción |
 |---|---|---|---|
-| 01 | Registro, login y configuración | 14 | 10 % |
-| 02 | Catálogo y equipo | 9 | 6 % |
-| 03 | Agenda | 34 | 23 % |
-| 04 | Aislamiento y roles | 7 | 5 % |
-| 05 | IA: recordatorio y chatbot | 16 | 11 % |
-| 06 | Pagos con Stripe (incluye webhooks firmados) | 29 | 20 % |
-| 07 | Tests JUnit | 8 | 6 % |
-| 08 | Repositorio y entrega | 12 | 8 % |
-| 09 | Producción en Render | 16 | 11 % |
-
-### Qué revisa el criterio 07
-Que el proyecto compile, que tus tests corran y pasen, que haya al menos 15 y al menos 30, y que haya tests de agenda, del webhook y del chatbot.
-
-### Qué revisa el criterio 08
-SPEC.md, AGENTS.md, BITACORA-IA.md (5 entradas o más), colección propia en `postman/` (50 peticiones o más, 40 con pruebas), dos entornos, Dockerfile, `secrets.example.properties`, que **no** subiste `secrets.properties` ni llaves reales, 2 prompts y la URL de Render en el README.
-
----
-
-## Lo que el calificador necesita de tu proyecto
-
-### El proyecto va en la raíz
-El `pom.xml` debe quedar en la raíz de tu fork, al lado de este README.
-Si lo dejas dentro de una subcarpeta, el calificador no lo encuentra y la nota es 0.0.
-
-### Tu versión de Java
-El calificador lee `<java.version>` de tu `pom.xml` e instala esa misma versión (de 17 a 27).
-Usa la que tienes instalada (`java -version`) y no pongas otra distinta en `<release>`.
-
-### El plugin de Spring Boot
-No borres `spring-boot-maven-plugin` de `<build><plugins>`.
-Sin él, tu `.jar` no arranca solo y Render no puede ejecutar tu API.
-
-### El contrato de la API
-Rutas, nombres de campos y códigos HTTP **exactamente** como dice la sección 4 del enunciado.
-Un campo con otro nombre hace fallar la prueba aunque tu lógica esté bien.
-
-### Variables de entorno
-El calificador (y Render) configuran tu aplicación con estas variables.
-Tu `application.properties` debe leerlas, con un valor de relleno para que arranque sin ellas.
-
-| Variable | Para qué |
-|---|---|
-| `PORT` | Puerto de la aplicación |
-| `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | Base de datos |
-| `JWT_SECRETO` | Secreto para firmar los JWT |
-| `URL_PUBLICA` | URL de tu API (para volver de Stripe) |
-| `STRIPE_URL_API` | Dirección de la API de Stripe (por defecto `https://api.stripe.com`) |
-| `STRIPE_CLAVE_SECRETA`, `STRIPE_SECRETO_WEBHOOK` | Llaves de Stripe |
-| `STRIPE_PRECIO_PRO`, `STRIPE_PRECIO_CREDITOS` | Ids de los precios |
-| `GEMINI_LLAVE` | Llave de Gemini |
-| `SILLON_IA_OPENAI_URL` | Dirección del proveedor con formato OpenAI (propiedad `sillon.ia.openai.url`) |
-
-### ¿Por qué STRIPE_URL_API y SILLON_IA_OPENAI_URL?
-Porque el calificador no usa el Stripe real ni el Gemini real: usa simuladores.
-Que la dirección de un servicio externo sea configurable es una práctica profesional: así se prueba sin gastar dinero.
-
-### La IA simulada
-No razona: responde según lo que **tu prompt** le pida.
-- Si tu prompt pide un JSON con `respuesta` y `escalar`, responde como chatbot.
-- Si tu prompt pide un JSON con `mensaje`, responde como recordatorio, usando los datos verificados que Java puso en el prompt.
-
-En el chatbot, a veces "promete" un cupón a propósito: tu regla en Java debe bloquearlo.
-
-### Swagger
-El calificador revisa que `/v3/api-docs` responda en tu URL de Render.
+| `POST` | `/api/auth/registro` | Público | Registra un salón y su dueño (plan `GRATIS`, 10 créditos IA) |
+| `POST` | `/api/auth/login` | Público | Autentica usuario y devuelve token JWT |
+| `GET` | `/api/publico/salones/{slug}` | Público | Consulta perfil, horario y catálogo activo del salón |
+| `GET` | `/api/publico/salones/{slug}/disponibilidad` | Público | Calcula horarios disponibles en Java (`fecha`, `servicioId`, `estilistaId`) |
+| `POST` | `/api/publico/salones/{slug}/reservas` | Público | Crea reserva en línea (`PENDIENTE`, origen `EN_LINEA`) |
+| `POST` | `/api/publico/salones/{slug}/chat` | Público | Chatbot de catálogo con regla anti-promesas y escalamiento |
+| `GET` | `/api/salon` | `DUENO` | Obtiene datos, plan y créditos del salón autenticado |
+| `PUT` | `/api/salon/configuracion` | `DUENO` | Actualiza horario, apertura en domingos e intervalo |
+| `POST` | `/api/servicios` | `DUENO` | Crea un servicio en el catálogo del salón |
+| `GET` | `/api/servicios` | `DUENO`, `ESTILISTA` | Lista servicios del salón |
+| `PUT` | `/api/servicios/{id}` | `DUENO` | Actualiza un servicio del salón |
+| `POST` | `/api/estilistas` | `DUENO` | Crea un estilista (límite de 2 en plan `GRATIS`) |
+| `GET` | `/api/estilistas` | `DUENO` | Lista estilistas del salón |
+| `GET` | `/api/clientes` | `DUENO` | Lista clientes registrados del salón |
+| `POST` | `/api/citas` | `DUENO` | Agenda una cita desde el salón (`CONFIRMADA`, origen `SALON`) |
+| `GET` | `/api/citas` | `DUENO`, `ESTILISTA` | Lista citas del día (estilista solo ve las propias) |
+| `PATCH` | `/api/citas/{id}/estado` | `DUENO`, `ESTILISTA` | Cambia el estado de una cita según máquina de estados |
+| `GET` | `/api/solicitudes` | `DUENO` | Lista solicitudes de contacto escaladas por el chatbot |
+| `PATCH` | `/api/solicitudes/{id}/atendida` | `DUENO` | Marca una solicitud de contacto como atendida |
+| `POST` | `/api/pagos/suscripcion` | `DUENO` | Crea sesión de Checkout en Stripe para plan `PRO` |
+| `POST` | `/api/pagos/creditos` | `DUENO` | Crea sesión de Checkout en Stripe para paquete de créditos |
+| `POST` | `/api/pagos/webhook` | Público (firma Stripe) | Procesa eventos firmados de Stripe de forma idempotente |
+| `GET` | `/api/pagos/resultado` | Público | Endpoint de retorno tras finalizar el checkout de Stripe |
+| `GET` | `/api/admin/salones` | `ADMIN` | Lista todos los salones registrados en la plataforma |
 
 ---
 
-## Paso 1 · Fork
+## ⚙️ Variables de entorno en Render
 
-### ¿Qué es?
-**Técnica:** una copia de este repositorio en tu cuenta de GitHub, conectada con el original.
+Variables configuradas en el servicio de Render (solo nombres):
 
-**En la vida real:** una fotocopia del cuaderno de la profe: escribes en la tuya sin dañar el de ella.
-
-### Cómo
-1. Arriba a la derecha de esta página: **Fork**.
-2. Deja el nombre como está y clic en **Create fork**.
-
-### Cómo saber que quedó bien
-Arriba a la izquierda dice **tu-usuario/este-repo** y, debajo, "forked from" el repo de la profe.
-
----
-
-## Paso 2 · Clone
-
-### Cómo
-1. En **tu** fork: botón verde **Code** → copia la URL.
-2. En la terminal de Cursor, en la carpeta donde guardas tus proyectos:
-
-```bash
-git clone URL-DE-TU-FORK
-```
-
-3. Abre la carpeta del repo en Cursor (**File → Open Folder**).
+- `PORT`
+- `DB_URL`
+- `DB_USERNAME`
+- `DB_PASSWORD`
+- `API_URL_PUBLICA`
+- `JWT_SECRET`
+- `STRIPE_API_KEY`
+- `STRIPE_WEBHOOK_SECRET`
+- `STRIPE_PRECIO_PRO_ID`
+- `STRIPE_PRECIO_PAQUETE_ID`
+- `GEMINI_API_KEY`
+- `CLAUDE_API_KEY` *(opcional, respaldo de IA)*
 
 ---
 
-## Paso 3 · Construir el proyecto
+## 💭 Si Sillón tuviera 500 salones, ¿qué parte del sistema cuidarías primero y por qué?
 
-### Dónde
-Genera el proyecto en Spring Initializr y **copia su contenido** (pom.xml, src, mvnw…) en la raíz de tu fork.
-
-### Las reglas de oro
-- No toques la carpeta `.github/`.
-- Nunca subas `secrets.properties` (va en tu `.gitignore`).
-- Un commit por cada paso del enunciado que quede en verde.
-
-### Tu propio README
-Cuando escribas el README de tu proyecto, reemplaza este archivo. Esta guía sigue en el repo de la profe.
-
----
-
-## Paso 4 · Probar en local
-
-### Tus pruebas
-- Tus tests: `./mvnw test` (en Windows PowerShell: `.\mvnw test`).
-- Tu colección de Postman: **Run collection** con el entorno local.
-
-### La nota oficial
-La nota oficial solo se calcula en GitHub, porque necesita los simuladores.
-Si tus tests y tu colección pasan, lo normal es que la nota oficial también.
-
----
-
-## Paso 5 · Subir
-
-```bash
-git add .
-git commit -m "Fase 4: agenda con reglas de horario y cruces"
-git push
-```
-
-### Qué hace cada uno
-- `git add .` mete los cambios en la caja.
-- `git commit -m` cierra la caja y le pone etiqueta.
-- `git push` envía la caja a tu fork en GitHub.
-
----
-
-## Paso 6 · Pull Request (solo UNO)
-
-### ¿Qué es?
-**Técnica:** una solicitud para que los cambios de tu fork se revisen contra el repo de la profe.
-
-**En la vida real:** radicar un documento en una ventanilla: queda con número y se puede consultar su estado.
-
-### Cómo
-1. En tu fork: **Contribute → Open pull request**.
-2. Título: **tu nombre completo**.
-3. **Create pull request**.
-
-### Uno solo
-Después de abrirlo, cada `git push` a tu fork actualiza el mismo PR. No abras otro.
-
----
-
-## Paso 7 · Ver la nota
-
-### Dónde
-- En el PR aparece un comentario con la nota y la tabla de criterios.
-- En la lista de PRs, tu PR tiene la etiqueta `Nota X.X`.
-- El enlace **Ver qué falta por corregir** muestra cada prueba que falló y por qué.
-
-### Cuánto tarda
-El calificador compila, arranca y prueba tu proyecto completo: espera unos minutos después de cada push.
-
-### Ojo con la fecha límite
-Después de la fecha límite, los push ya no cambian la nota.
-Si tu primera entrega llega tarde, el PR queda con la etiqueta `⏰ Fuera de plazo`.
-
----
-
-## Archivos que NO debes modificar
-
-### La carpeta `.github/`
-Ahí vive el calificador. Si la modificas, tu PR queda con la etiqueta `⚠️ Revisar` y la profe lo revisa a mano.
-La nota se calcula igual, con el calificador original.
-
----
-
-## Errores frecuentes
-
-### "No encontré pom.xml en la raíz de tu fork"
-Dejaste el proyecto dentro de una subcarpeta. Muévelo a la raíz.
-
-### "Error de compilación en src/…, línea N"
-Abre ese archivo en esa línea. Mientras no compile, casi todos los criterios quedan en cero.
-
-### "La aplicación no arrancó: …"
-Lee el motivo. Lo más común: una propiedad que no tiene valor de relleno, o un bean que Spring no sabe crear.
-
-### "Tu pom.xml pide Java N, pero se está calificando con Java M"
-El calificador no pudo leer tu versión. Escríbela como número en `<java.version>` (por ejemplo `21`).
-
-### "Tu pom.xml no tiene el plugin spring-boot-maven-plugin"
-Te calificó igual, pero vuelve a poner el plugin en tu `pom.xml`: Render lo necesita.
-
-### "Tu proyecto (o una de sus librerías) necesita Java N"
-Alguna librería pide un Java más nuevo que el de tu `pom.xml`. Pon ese número en `<java.version>`.
-
-### "Se esperaba HTTP 201 y tu API respondió 404"
-La ruta no existe o se llama distinto al contrato.
-
-### "La respuesta no trae ese campo"
-El JSON no tiene el nombre exacto del contrato (por ejemplo `creditosIa`).
-
-### "Se esperaba HTTP 200 y tu API respondió 502" en pagos
-Tu cliente de Stripe no está usando `STRIPE_URL_API`.
-
-### Todo el criterio 05 en cero con "503"
-Tu proveedor de IA no lee `SILLON_IA_OPENAI_URL` o `GEMINI_LLAVE`.
-
-### "No encontré en tu README.md una URL de Render"
-Agrega la URL completa (`https://tu-app.onrender.com`) a tu README.
-
-### Error 403 al hacer push
-Clonaste el repo de la profe en vez de tu fork. Vuelve al Paso 2 con la URL de **tu** fork.
-
-### "Please tell me who you are"
-Configura Git una sola vez:
-
-```bash
-git config --global user.name "Tu Nombre"
-git config --global user.email "tu-correo@ejemplo.com"
-```
-
----
-
-<small>© 2026 Ana Alvarado · Educadora Tech & Desarrolladora Full Stack · Todos los derechos reservados · linkedin.com/in/ana-alvarado-instructora-full-stack</small>
+Cuidaría primero la **integridad del aislamiento multi-tenant y el rendimiento de las consultas de agenda en la base de datos**, indexando correctamente las citas por `(salon_id, estilista_id, inicio, fin)` y garantizando que ningún cálculo de disponibilidad o cruce haga escaneos completos con 500 salones operando en paralelo.  
+En segundo lugar, protegería la **atomicidad en el consumo de créditos de IA y la idempotencia de los webhooks de Stripe**, ya que bajo alta concurrencia una condición de carrera podría permitir llamadas gratuitas a la IA (disparando costos externos) o aplicar dos veces una recarga de créditos.  
+Finalmente, vigilaría los **límites de conexiones hacia Supabase (pooler) y los timeouts hacia proveedores de IA**, manteniendo las llamadas HTTP externas fuera de las transacciones de base de datos para no agotar el pool de conexiones ante picos de tráfico.
