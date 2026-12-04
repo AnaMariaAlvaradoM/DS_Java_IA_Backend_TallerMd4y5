@@ -1,0 +1,10 @@
+target
+.git
+.github
+secrets.properties
+.env
+.idea
+.vscode
+.cursor
+postman
+*.md
