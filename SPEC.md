@@ -392,3 +392,57 @@ Colección de pruebas HTTP en Postman (Fase 13).
 
 ## Criterios de aceptación
 - [ ] `mvn test` termina en `BUILD SUCCESS` con todos los tests en verde (objetivo >= 30 tests cubriendo todos los casos mínimos).
+
+---
+
+# SPEC · Sillón · Fase 11: Swagger
+
+## Problema
+Una API REST sin documentación interactiva dificulta probar los endpoints y entender qué rutas requieren autenticación.
+
+## Objetivo de la fase 11
+Exponer la documentación OpenAPI/Swagger con todas las rutas ordenadas y autenticación Bearer JWT funcional.
+
+## Fuera de alcance (llega después)
+Despliegue en la nube (Fase 12).
+
+## Reglas de negocio
+1. Swagger UI accesible públicamente en `/swagger-ui.html` con título `"Sillón API"`.
+2. Esquema de seguridad Bearer JWT configurado y aplicado a todos los controladores protegidos.
+3. Controladores agrupados con etiquetas numeradas en orden exacto: `0 Público`, `1 Autenticación`, `2 Mi salón`, `3 Servicios`, `4 Estilistas`, `5 Clientes`, `6 Agenda`, `7 Pagos`, `8 Solicitudes`, `9 Administración`.
+
+## Componentes clave
+- Configuración OpenAPI en `compartido/`.
+- Anotaciones `@Tag` y `@SecurityRequirement` en los controladores.
+
+## Criterios de aceptación
+- [ ] Swagger muestra las 22 rutas agrupadas en el orden oficial.
+- [ ] Al autenticar con token de dueño en `Authorize`, `GET /api/salon` responde `200` desde Swagger UI.
+
+---
+
+# SPEC · Sillón · Fase 12: despliegue en Render con Supabase
+
+## Problema
+Una API que solo corre en local no demuestra portabilidad, conexión a base de datos en la nube ni recepción de webhooks reales en producción.
+
+## Objetivo de la fase 12
+Contenerizar Sillón con Docker y desplegarlo en Render conectado a Supabase (PostgreSQL) y al webhook de producción de Stripe.
+
+## Fuera de alcance (llega después)
+Colección de Postman y documentación final del repositorio (Fase 13).
+
+## Reglas de negocio
+1. `Dockerfile` multietapa: compilación con Maven + Java 17 (sin tests) y ejecución con JRE 17. `.dockerignore` excluye `target`, `.git` y `secrets.properties`.
+2. Supabase se conecta mediante el **Session Pooler** (puerto `5432`, evita IPv6).
+3. Variables de entorno obligatorias en Render: `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `JWT_SECRETO` (>= 32 caracteres, distinto al local), `URL_PUBLICA`, `STRIPE_CLAVE_SECRETA`, `STRIPE_PRECIO_PRO`, `STRIPE_PRECIO_CREDITOS`, `STRIPE_SECRETO_WEBHOOK` y `GEMINI_LLAVE`.
+4. **No configurar** `STRIPE_URL_API` ni `SILLON_IA_OPENAI_URL` en Render (usan sus valores por defecto hacia Stripe y Gemini reales).
+5. Webhook de producción en Stripe Dashboard apuntando a `<URL_PUBLICA>/api/pagos/webhook` para `checkout.session.completed` y `customer.subscription.deleted`.
+
+## Componentes clave
+- `Dockerfile` y `.dockerignore` en la raíz del repositorio.
+- Base de datos en Supabase, Web Service en Render y destino de webhook en Stripe Dashboard.
+
+## Criterios de aceptación
+- [ ] `https://<tu-servicio>.onrender.com/swagger-ui.html` abre correctamente.
+- [ ] Registro, login y un pago de prueba con tarjeta `4242` dejan el salón en `PRO` en Supabase.
