@@ -3,6 +3,7 @@ package com.devsenior.sillon.cita;
 import com.devsenior.sillon.cita.dto.CitaRequest;
 import com.devsenior.sillon.cita.dto.CitaResponse;
 import com.devsenior.sillon.cita.dto.EstadoCitaRequest;
+import com.devsenior.sillon.cita.dto.RecordatorioResponse;
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 
 import jakarta.validation.Valid;
@@ -21,9 +22,14 @@ import java.util.List;
 public class CitaController {
 
     private final CitaService citaService;
+    private final RecordatorioService recordatorioService;
 
-    public CitaController(CitaService citaService) {
+    public CitaController(
+            CitaService citaService,
+            RecordatorioService recordatorioService) {
+
         this.citaService = citaService;
+        this.recordatorioService = recordatorioService;
     }
 
     @PostMapping
@@ -73,6 +79,21 @@ public class CitaController {
                         usuario.getRol(),
                         id,
                         request.estado()
+                )
+        );
+    }
+
+    @PostMapping("/{id}/recordatorio")
+    public ResponseEntity<RecordatorioResponse> generarRecordatorio(
+
+            @AuthenticationPrincipal UsuarioPrincipal usuario,
+
+            @PathVariable Long id) {
+
+        return ResponseEntity.ok(
+                recordatorioService.generar(
+                        usuario.getSalonId(),
+                        id
                 )
         );
     }

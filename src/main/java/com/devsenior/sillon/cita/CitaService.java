@@ -2,11 +2,11 @@ package com.devsenior.sillon.cita;
 
 import com.devsenior.sillon.cita.dto.CitaRequest;
 import com.devsenior.sillon.cita.dto.CitaResponse;
+import com.devsenior.sillon.cita.dto.DatosRecordatorio;
 
 import com.devsenior.sillon.cliente.Cliente;
 import com.devsenior.sillon.cliente.ClienteService;
 
-import com.devsenior.sillon.compartido.excepciones.AccionNoPermitidaException;
 import com.devsenior.sillon.salon.Salon;
 import com.devsenior.sillon.salon.SalonRepository;
 
@@ -21,6 +21,8 @@ import com.devsenior.sillon.compartido.excepciones
         .RecursoNoEncontradoException;
 import com.devsenior.sillon.compartido.excepciones
         .ReglaNegocioException;
+import com.devsenior.sillon.compartido.excepciones
+        .AccionNoPermitidaException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,12 +30,12 @@ import org.springframework.transaction.annotation.Isolation;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.List;
-
 import java.time.LocalDate;
-
-import com.devsenior.sillon.compartido.excepciones
-        .AccionNoPermitidaException;
+import java.time.Duration;
+import java.time.format.DateTimeFormatter;
+import java.text.NumberFormat;
+import java.util.List;
+import java.util.Locale;
 
 @Service
 public class CitaService {
@@ -51,6 +53,21 @@ public class CitaService {
             List.of(
                     EstadoCita.PENDIENTE,
                     EstadoCita.CONFIRMADA
+            );
+
+    private static final Locale LOCALE_COLOMBIA =
+            Locale.forLanguageTag("es-CO");
+
+    private static final DateTimeFormatter FORMATO_FECHA =
+            DateTimeFormatter.ofPattern(
+                    "EEEE d 'de' MMMM",
+                    LOCALE_COLOMBIA
+            );
+
+    private static final DateTimeFormatter FORMATO_HORA =
+            DateTimeFormatter.ofPattern(
+                    "h:mm a",
+                    LOCALE_COLOMBIA
             );
 
     public CitaService(
@@ -323,5 +340,94 @@ public class CitaService {
 
         return citaMapper.toResponse(
                 citaRepository.saveAndFlush(cita));
+    }
+
+    // Preparar datos verificados para el recordatorio con IA
+
+    @Transactional(readOnly = true)
+    public DatosRecordatorio obtenerDatosRecordatorio(
+            Long salonId,
+            Long citaId) {
+
+        // 1. Buscar cita dentro del salón
+
+        Cita cita = citaRepository
+                .findByIdAndSalonId(citaId, salonId)
+                .orElseThrow(() ->
+                        new RecursoNoEncontradoException(
+                                "Cita no encontrada"));
+
+        // 2. Validar estado de la cita
+
+        if (!ESTADOS_OCUPADOS.contains(cita.getEstado())) {
+
+            throw new ReglaNegocioException(
+                    "Solo se pueden generar recordatorios "
+                            + "para citas pendientes o confirmadas");
+        }
+
+        // 3. Obtener entidades relacionadas
+
+        Salon salon = cita.getSalon();
+        Cliente cliente = cita.getCliente();
+        Servicio servicio = cita.getServicio();
+        Usuario estilista = cita.getEstilista();
+
+        // 4. Obtener duración registrada de la cita
+
+        long duracion = Duration.between(
+                cita.getInicio(),
+                cita.getFin()
+        ).toMinutes();
+
+        // 5. Formatear fecha y hora
+
+        String fecha = cita.getInicio()
+                .format(FORMATO_FECHA);
+
+        String hora = cita.getInicio()
+                .format(FORMATO_HORA)
+                .replace('\u00A0', ' ')
+                .replace('\u202F', ' ');
+
+        // 6. Formatear precio registrado de la cita
+
+        String valor = "$" + NumberFormat
+                .getIntegerInstance(LOCALE_COLOMBIA)
+                .format(cita.getPrecio());
+
+        // 7. Construir dirección completa
+
+        String direccion = salon.getDireccion()
+                + ", " + salon.getCiudad();
+
+        // 8. Construir datos verificados
+
+        String datos = """
+                Servicio: %s (%d minutos)
+                Estilista: %s
+                Fecha: %s
+                Hora: %s
+                Valor: %s
+                Dirección: %s
+                """.formatted(
+                servicio.getNombre(),
+                duracion,
+                estilista.getNombre(),
+                fecha,
+                hora,
+                valor,
+                direccion
+        ).strip();
+
+        // 9. Retornar DTO interno
+
+        return new DatosRecordatorio(
+                cita.getId(),
+                salon.getNombre(),
+                cliente.getNombre(),
+                cliente.getTelefono(),
+                datos
+        );
     }
 }

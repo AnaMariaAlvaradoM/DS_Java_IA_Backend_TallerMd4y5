@@ -45,6 +45,22 @@ public class ProveedorOpenAi implements ProveedorIA {
                                 propiedades.timeoutSegundos()
                         )
                 )
+                .requestInterceptor((request, body, execution) -> {
+
+                    System.out.println(
+                            "IA - Host: " + request.getURI().getHost()
+                    );
+
+                    System.out.println(
+                            "IA - Ruta: " + request.getURI().getPath()
+                    );
+
+                    System.out.println(
+                            "IA - Modelo: " + config.modelo()
+                    );
+
+                    return execution.execute(request, body);
+                })
                 .build();
     }
 
