@@ -1,0 +1,10 @@
+# Secretos y llaves: el agente no debe leerlos
+secrets.properties
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.p12
+*.jks
+**/secrets.properties
