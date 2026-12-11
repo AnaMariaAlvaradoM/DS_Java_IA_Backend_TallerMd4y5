@@ -1,9 +1,5 @@
 package com.devsenior.sillon.usuario;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import io.swagger.v3.oas.annotations.tags.Tag;
-
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 import com.devsenior.sillon.usuario.dto.EstilistaRequest;
 import com.devsenior.sillon.usuario.dto.EstilistaResponse;
@@ -19,8 +15,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/estilistas")
-@Tag(name = "4 Estilistas")
-@SecurityRequirement(name = "bearerAuth")
 public class EstilistaController {
 
     private final EstilistaService estilistaService;
@@ -31,7 +25,6 @@ public class EstilistaController {
         this.estilistaService = estilistaService;
     }
 
-    @Operation(summary = "Crear estilista")
     @PostMapping
     public ResponseEntity<EstilistaResponse> crearEstilista(
             @AuthenticationPrincipal UsuarioPrincipal usuario,
@@ -42,7 +35,6 @@ public class EstilistaController {
                         usuario.getSalonId(), request));
     }
 
-    @Operation(summary = "Listar estilistas")
     @GetMapping
     public ResponseEntity<List<EstilistaResponse>> listarEstilistas(
             @AuthenticationPrincipal UsuarioPrincipal usuario) {

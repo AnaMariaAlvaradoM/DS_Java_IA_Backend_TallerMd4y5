@@ -1,9 +1,5 @@
 package com.devsenior.sillon.cita;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import io.swagger.v3.oas.annotations.tags.Tag;
-
 import com.devsenior.sillon.cita.dto.CitaRequest;
 import com.devsenior.sillon.cita.dto.CitaResponse;
 import com.devsenior.sillon.cita.dto.EstadoCitaRequest;
@@ -23,8 +19,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/citas")
-@Tag(name = "6 Agenda")
-@SecurityRequirement(name = "bearerAuth")
 public class CitaController {
 
     private final CitaService citaService;
@@ -38,7 +32,6 @@ public class CitaController {
         this.recordatorioService = recordatorioService;
     }
 
-    @Operation(summary = "Crear cita en el salón")
     @PostMapping
     public ResponseEntity<CitaResponse> crearCita(
             @AuthenticationPrincipal UsuarioPrincipal usuario,
@@ -51,7 +44,6 @@ public class CitaController {
                 ));
     }
 
-    @Operation(summary = "Listar citas")
     @GetMapping
     public ResponseEntity<List<CitaResponse>> listarCitas(
 
@@ -71,7 +63,6 @@ public class CitaController {
         );
     }
 
-    @Operation(summary = "Cambiar estado de cita")
     @PatchMapping("/{id}/estado")
     public ResponseEntity<CitaResponse> cambiarEstado(
 
@@ -92,7 +83,6 @@ public class CitaController {
         );
     }
 
-    @Operation(summary = "Generar recordatorio con IA")
     @PostMapping("/{id}/recordatorio")
     public ResponseEntity<RecordatorioResponse> generarRecordatorio(
 

@@ -1,9 +1,5 @@
 package com.devsenior.sillon.chat;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import io.swagger.v3.oas.annotations.tags.Tag;
-
 import com.devsenior.sillon.chat.dto.SolicitudResponse;
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 
@@ -15,8 +11,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/solicitudes")
-@Tag(name = "8 Solicitudes")
-@SecurityRequirement(name = "bearerAuth")
 public class SolicitudController {
 
     private final SolicitudContactoService solicitudService;
@@ -29,7 +23,6 @@ public class SolicitudController {
 
     // Listar solicitudes del salón
 
-    @Operation(summary = "Listar solicitudes de contacto")
     @GetMapping
     public ResponseEntity<List<SolicitudResponse>> listarSolicitudes(
             @AuthenticationPrincipal UsuarioPrincipal usuario) {
@@ -43,7 +36,6 @@ public class SolicitudController {
 
     // Marcar solicitud como atendida
 
-    @Operation(summary = "Marcar solicitud como atendida")
     @PatchMapping("/{id}/atendida")
     public ResponseEntity<Void> marcarAtendida(
             @AuthenticationPrincipal UsuarioPrincipal usuario,

@@ -5,17 +5,12 @@ import com.devsenior.sillon.pago.dto.ResultadoPagoResponse;
 import com.devsenior.sillon.pago.dto.WebhookResponse;
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import io.swagger.v3.oas.annotations.tags.Tag;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/pagos")
-@Tag(name = "7 Pagos")
 public class PagoController {
 
     private final PagoService pagoService;
@@ -29,9 +24,6 @@ public class PagoController {
         this.webhookService = webhookService;
     }
 
-    @Operation(summary = "Crear suscripción PRO",
-            description = "Crea una sesión de Stripe Checkout para el plan PRO. Requiere rol DUENO.")
-    @SecurityRequirement(name = "bearerAuth")
     @PostMapping("/suscripcion")
     public ResponseEntity<PagoResponse> crearSuscripcion(
             @AuthenticationPrincipal UsuarioPrincipal usuario) {
@@ -44,9 +36,6 @@ public class PagoController {
         );
     }
 
-    @Operation(summary = "Comprar créditos",
-            description = "Crea una sesión de Stripe Checkout para un paquete de créditos. Requiere rol DUENO.")
-    @SecurityRequirement(name = "bearerAuth")
     @PostMapping("/creditos")
     public ResponseEntity<PagoResponse> comprarCreditos(
             @AuthenticationPrincipal UsuarioPrincipal usuario) {
@@ -59,8 +48,6 @@ public class PagoController {
         );
     }
 
-    @Operation(summary = "Recibir evento de Stripe",
-            description = "Procesa eventos de Stripe previa validación de Stripe-Signature. No requiere JWT.")
     @PostMapping("/webhook")
     public ResponseEntity<WebhookResponse> recibirWebhook(
 
@@ -79,8 +66,6 @@ public class PagoController {
         );
     }
 
-    @Operation(summary = "Consultar resultado del pago",
-            description = "Muestra el resultado informado por Checkout. No acredita pagos.")
     @GetMapping("/resultado")
     public ResponseEntity<ResultadoPagoResponse> obtenerResultado(
             @RequestParam String estado) {
