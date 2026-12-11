@@ -9,6 +9,11 @@ import com.devsenior.sillon.ia.LectorJsonIA;
 import com.devsenior.sillon.ia.RespuestaIA;
 import com.devsenior.sillon.ia.RespuestaIAInvalidaException;
 
+import com.devsenior.sillon.compartido.excepciones.PagoRequeridoException;
+import com.devsenior.sillon.ia.IaNoDisponibleException;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
@@ -569,5 +574,84 @@ class RecordatorioServiceTest {
 
         verify(creditoService, times(1))
                 .consumir(SALON_ID);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"mensaje\":null}", "{\"mensaje\":\"   \"}"})
+    void debeRechazarMensajeAusenteNuloOEnBlanco(String json) {
+        prepararDatosAdicionales();
+        prepararPromptAdicional();
+        RespuestaIA respuesta = new RespuestaIA(json, "openai",
+                "modelo-prueba", 394, 112,
+                new BigDecimal("0.000398"), 1000L);
+        when(asistenteIA.completar("Instrucciones simuladas",
+                "Genera el recordatorio de la cita.")).thenReturn(respuesta);
+        when(creditoService.consumir(SALON_ID)).thenReturn(306);
+
+        assertThrows(RespuestaIAInvalidaException.class,
+                () -> recordatorioService.generar(SALON_ID, CITA_ID));
+
+        InOrder orden = inOrder(creditoService, asistenteIA, lectorJsonIA);
+        orden.verify(creditoService).verificar(SALON_ID);
+        orden.verify(asistenteIA).completar("Instrucciones simuladas",
+                "Genera el recordatorio de la cita.");
+        orden.verify(creditoService).consumir(SALON_ID);
+        orden.verify(lectorJsonIA).leer(respuesta, RecordatorioIA.class);
+        verify(creditoService, times(1)).consumir(SALON_ID);
+    }
+
+    @Test
+    void noDebeLlamarIaCuandoNoHayCreditos() {
+        prepararDatosAdicionales();
+        doThrow(new PagoRequeridoException(
+                "El salón no tiene créditos de IA disponibles"))
+                .when(creditoService).verificar(SALON_ID);
+
+        assertThrows(PagoRequeridoException.class,
+                () -> recordatorioService.generar(SALON_ID, CITA_ID));
+
+        verify(citaService).obtenerDatosRecordatorio(SALON_ID, CITA_ID);
+        verify(creditoService).verificar(SALON_ID);
+        verify(creditoService, never()).consumir(anyLong());
+        verifyNoInteractions(bibliotecaPrompts, asistenteIA, lectorJsonIA);
+    }
+
+    @Test
+    void noDebeConsumirCreditoCuandoNingunProveedorResponde() {
+        prepararDatosAdicionales();
+        prepararPromptAdicional();
+        when(asistenteIA.completar("Instrucciones simuladas",
+                "Genera el recordatorio de la cita."))
+                .thenThrow(new IaNoDisponibleException());
+
+        assertThrows(IaNoDisponibleException.class,
+                () -> recordatorioService.generar(SALON_ID, CITA_ID));
+
+        InOrder orden = inOrder(creditoService, asistenteIA);
+        orden.verify(creditoService).verificar(SALON_ID);
+        orden.verify(asistenteIA).completar("Instrucciones simuladas",
+                "Genera el recordatorio de la cita.");
+        verify(creditoService, never()).consumir(anyLong());
+        verifyNoInteractions(lectorJsonIA);
+    }
+
+    private void prepararDatosAdicionales() {
+        DatosRecordatorio datos = new DatosRecordatorio(
+                CITA_ID, "Barbería La Navaja", "Valentina", "3001234567",
+                """
+                Servicio: Corte clásico (45 minutos)
+                Estilista: Mateo Gil
+                Fecha: viernes 4 de diciembre
+                Hora: 10:00 a. m.
+                Valor: $35.000
+                Dirección: Calle 10 #20-30, Medellín
+                """);
+        when(citaService.obtenerDatosRecordatorio(SALON_ID, CITA_ID))
+                .thenReturn(datos);
+    }
+
+    private void prepararPromptAdicional() {
+        when(bibliotecaPrompts.cargar(eq("recordatorio"), anyMap()))
+                .thenReturn("Instrucciones simuladas");
     }
 }
