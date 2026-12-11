@@ -11,6 +11,9 @@ import com.devsenior.sillon.chat.dto.ChatResponse;
 import com.devsenior.sillon.publico.dto.CatalogoPublicoResponse;
 import com.devsenior.sillon.publico.dto.DisponibilidadResponse;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import jakarta.validation.Valid;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -22,6 +25,7 @@ import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/publico/salones")
+@Tag(name = "0 Público", description = "Catálogo, disponibilidad, reservas y chatbot del salón")
 public class PublicoController {
 
     private final CatalogoService catalogoService;
@@ -43,6 +47,7 @@ public class PublicoController {
 
     // Consultar catálogo público
 
+    @Operation(summary = "Consultar catálogo público", description = "Consulta el catálogo del salón identificado por su slug.")
     @GetMapping("/{slug}")
     public ResponseEntity<CatalogoPublicoResponse> obtenerCatalogo(
             @PathVariable String slug) {
@@ -54,6 +59,7 @@ public class PublicoController {
 
     // Consultar disponibilidad pública
 
+    @Operation(summary = "Consultar disponibilidad", description = "Consulta los horarios disponibles para un servicio, estilista y fecha.")
     @GetMapping("/{slug}/disponibilidad")
     public ResponseEntity<DisponibilidadResponse> obtenerDisponibilidad(
             @PathVariable String slug,
@@ -75,6 +81,7 @@ public class PublicoController {
 
     // Crear reserva pública
 
+    @Operation(summary = "Crear reserva pública", description = "Registra una reserva en línea para el salón identificado por su slug.")
     @PostMapping("/{slug}/reservas")
     public ResponseEntity<CitaResponse> crearReserva(
             @PathVariable String slug,
@@ -87,6 +94,7 @@ public class PublicoController {
 
     // Conversar con el chatbot del salón
 
+    @Operation(summary = "Conversar con el chatbot", description = "Permite consultar información del salón y solicitar atención humana mediante el chatbot.")
     @PostMapping("/{slug}/chat")
     public ResponseEntity<ChatResponse> conversar(
             @PathVariable String slug,

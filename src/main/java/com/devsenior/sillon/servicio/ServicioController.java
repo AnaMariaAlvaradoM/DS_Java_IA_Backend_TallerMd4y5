@@ -1,5 +1,9 @@
 package com.devsenior.sillon.servicio;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 import com.devsenior.sillon.servicio.dto.ServicioRequest;
 import com.devsenior.sillon.servicio.dto.ServicioResponse;
@@ -15,6 +19,8 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/servicios")
+@Tag(name = "3 Servicios")
+@SecurityRequirement(name = "bearerAuth")
 public class ServicioController {
 
     private final ServicioService servicioService;
@@ -23,6 +29,7 @@ public class ServicioController {
         this.servicioService = servicioService;
     }
 
+    @Operation(summary = "Crear servicio")
     @PostMapping
     public ResponseEntity<ServicioResponse> crearServicio(
             @AuthenticationPrincipal UsuarioPrincipal usuario,
@@ -33,6 +40,7 @@ public class ServicioController {
                         usuario.getSalonId(), request));
     }
 
+    @Operation(summary = "Listar servicios")
     @GetMapping
     public ResponseEntity<List<ServicioResponse>> listarServicios(
             @AuthenticationPrincipal UsuarioPrincipal usuario) {
@@ -42,6 +50,7 @@ public class ServicioController {
         );
     }
 
+    @Operation(summary = "Actualizar servicio")
     @PutMapping("/{id}")
     public ResponseEntity<ServicioResponse> actualizarServicio(
             @AuthenticationPrincipal UsuarioPrincipal usuario,
