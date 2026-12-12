@@ -70,6 +70,7 @@ class CitaServiceTest {
         salon.setId(1L);
         salon.setHoraApertura(LocalTime.of(9, 0));
         salon.setHoraCierre(LocalTime.of(17, 0));
+        salon.setAbreDomingos(true);
 
         cliente = new Cliente();
         cliente.setNombre("Cliente prueba");
@@ -165,14 +166,33 @@ class CitaServiceTest {
 
     @Test
     void crearRechazaCitasEnDomingo() {
-        CrearCitaRequest request = requestAt(LocalTime.of(10, 0));
-        request.setFecha(LocalDate.now().with(DayOfWeek.SUNDAY).plusWeeks(1));
 
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> citaService.crearEnLinea(request));
+        salon.setAbreDomingos(false);
 
-        assertEquals("El salón está cerrado los domingos", exception.getReason());
-        verify(citaRepository, never()).save(any(Cita.class));
+        CrearCitaRequest request =
+                requestAt(LocalTime.of(10, 0));
+
+        LocalDate proximoDomingo =
+                LocalDate.now()
+                        .with(
+                                java.time.temporal.TemporalAdjusters
+                                        .next(DayOfWeek.SUNDAY));
+
+        request.setFecha(proximoDomingo);
+
+        ResponseStatusException exception =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> citaService.crearEnLinea(request));
+
+        assertEquals(
+                "El salón está cerrado los domingos",
+                exception.getReason());
+
+        verify(
+                citaRepository,
+                never())
+                .save(any(Cita.class));
     }
 
     @Test
