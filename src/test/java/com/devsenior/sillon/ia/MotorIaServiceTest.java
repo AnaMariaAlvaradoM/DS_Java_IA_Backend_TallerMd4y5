@@ -61,7 +61,29 @@ class MotorIaServiceTest {
     }
 
     @Test
-    void activaFallbackCuandoPrincipalFallaConErrorHttpOTimeout() {
+    void activaFallbackCuandoPrincipalFallaCon401() {
+        when(proveedorPrincipal.estaDisponible()).thenReturn(true);
+        when(proveedorPrincipal.generar("sistema", "usuario", 1024))
+                .thenThrow(HttpClientErrorException.create(
+                        HttpStatus.UNAUTHORIZED, "Unauthorized", HttpHeaders.EMPTY, null, null));
+
+        RespuestaIa respaldo = new RespuestaIa(
+                "{\"mensaje\":\"Respaldo 401\"}",
+                new FacturaIa("claude", "qwen2.5:1.5b", 80, 15, BigDecimal.ZERO, 350)
+        );
+        when(proveedorRespaldo.estaDisponible()).thenReturn(true);
+        when(proveedorRespaldo.generar("sistema", "usuario", 1024)).thenReturn(respaldo);
+
+        RespuestaIa resultado = motorIaService.generar("sistema", "usuario");
+
+        assertNotNull(resultado);
+        assertEquals("claude", resultado.factura().proveedor());
+        assertEquals("{\"mensaje\":\"Respaldo 401\"}", resultado.contenido());
+        verify(proveedorRespaldo).generar("sistema", "usuario", 1024);
+    }
+
+    @Test
+    void activaFallbackCuandoPrincipalFallaCon500() {
         when(proveedorPrincipal.estaDisponible()).thenReturn(true);
         when(proveedorPrincipal.generar("sistema", "usuario", 1024))
                 .thenThrow(HttpServerErrorException.create(
@@ -79,6 +101,27 @@ class MotorIaServiceTest {
         assertNotNull(resultado);
         assertEquals("claude", resultado.factura().proveedor());
         assertEquals("{\"mensaje\":\"Respaldo\"}", resultado.contenido());
+        verify(proveedorRespaldo).generar("sistema", "usuario", 1024);
+    }
+
+    @Test
+    void activaFallbackCuandoPrincipalFallaPorTimeoutDeRed() {
+        when(proveedorPrincipal.estaDisponible()).thenReturn(true);
+        when(proveedorPrincipal.generar("sistema", "usuario", 1024))
+                .thenThrow(new ResourceAccessException("Read timed out"));
+
+        RespuestaIa respaldo = new RespuestaIa(
+                "{\"mensaje\":\"Respaldo timeout\"}",
+                new FacturaIa("claude", "qwen2.5:1.5b", 80, 15, BigDecimal.ZERO, 420)
+        );
+        when(proveedorRespaldo.estaDisponible()).thenReturn(true);
+        when(proveedorRespaldo.generar("sistema", "usuario", 1024)).thenReturn(respaldo);
+
+        RespuestaIa resultado = motorIaService.generar("sistema", "usuario");
+
+        assertNotNull(resultado);
+        assertEquals("claude", resultado.factura().proveedor());
+        assertEquals("{\"mensaje\":\"Respaldo timeout\"}", resultado.contenido());
         verify(proveedorRespaldo).generar("sistema", "usuario", 1024);
     }
 

@@ -8,10 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.math.BigDecimal;
+import java.net.SocketTimeoutException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -19,6 +22,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
 class ProveedorOpenAiTest {
@@ -104,6 +109,24 @@ class ProveedorOpenAiTest {
                 .andRespond(withStatus(HttpStatus.UNAUTHORIZED));
 
         assertThrows(HttpClientErrorException.class, () -> proveedor.generar("Sistema", "Usuario", 512));
+        mockServer.verify();
+    }
+
+    @Test
+    void propagaError5xxYErrorDeRedParaActivarFallback() {
+        mockServer.expect(requestTo("http://localhost:9999/simulador/v1/chat/completions"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withServerError());
+
+        assertThrows(HttpServerErrorException.class, () -> proveedor.generar("Sistema", "Usuario", 512));
+        mockServer.verify();
+
+        mockServer.reset();
+        mockServer.expect(requestTo("http://localhost:9999/simulador/v1/chat/completions"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withException(new SocketTimeoutException("Read timed out")));
+
+        assertThrows(ResourceAccessException.class, () -> proveedor.generar("Sistema", "Usuario", 512));
         mockServer.verify();
     }
 }

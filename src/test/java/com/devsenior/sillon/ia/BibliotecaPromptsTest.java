@@ -54,4 +54,27 @@ class BibliotecaPromptsTest {
                 () -> bibliotecaPrompts.cargar("prueba-variables", Map.of("salon", "Barbería La Navaja"))
         );
     }
+
+    @Test
+    void cargaPromptsRealesDeRecordatorioYChatbotSinVariablesPendientes() {
+        String recordatorio = bibliotecaPrompts.cargar("recordatorio", Map.of(
+                "salon", "Barbería La Navaja",
+                "cliente", "Carlos Pérez",
+                "datos", "Servicio: Corte clásico (45 minutos)"
+        ));
+        assertTrue(recordatorio.contains("Barbería La Navaja"));
+        assertTrue(recordatorio.contains("Carlos Pérez"));
+        assertFalse(recordatorio.contains("{{"));
+
+        String chatbot = bibliotecaPrompts.cargar("chatbot", Map.of(
+                "salon", "Barbería La Navaja",
+                "direccion", "Calle 10 # 43-20, Medellín",
+                "horario", "Lunes a sábado (domingos cerrado), de 8:00 a. m. a 7:00 p. m.",
+                "catalogo", "- Corte clásico (45 minutos): $35000",
+                "cliente", "Laura Gómez"
+        ));
+        assertTrue(chatbot.contains("Barbería La Navaja"));
+        assertTrue(chatbot.contains("Laura Gómez"));
+        assertFalse(chatbot.contains("{{"));
+    }
 }

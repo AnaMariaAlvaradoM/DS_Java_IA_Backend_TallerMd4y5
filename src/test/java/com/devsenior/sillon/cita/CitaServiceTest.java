@@ -308,6 +308,13 @@ class CitaServiceTest {
         assertEquals(45, datos.duracionMinutos());
         assertEquals("Ana", datos.estilistaNombre());
         assertEquals(35000, datos.precio());
+
+        Cita confirmada = crearCita(103L, EstadoCita.CONFIRMADA, salon, cliente, estilista, servicio);
+        when(citaRepository.findByIdAndSalonId(103L, 1L)).thenReturn(Optional.of(confirmada));
+
+        DatosCitaVerificada datosConfirmada = citaService.obtenerCitaParaRecordatorio(1L, 103L);
+        assertEquals(103L, datosConfirmada.citaId());
+        assertEquals("Barbería La Navaja", datosConfirmada.salonNombre());
     }
 
     @Test
