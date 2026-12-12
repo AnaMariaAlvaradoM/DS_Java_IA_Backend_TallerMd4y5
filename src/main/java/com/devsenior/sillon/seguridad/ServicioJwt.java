@@ -10,10 +10,10 @@ import javax.crypto.SecretKey;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import com.devsenior.sillon.usuario.Rol;
-
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+
+import com.devsenior.sillon.usuario.Rol;
 
 @Component
 public class ServicioJwt {
