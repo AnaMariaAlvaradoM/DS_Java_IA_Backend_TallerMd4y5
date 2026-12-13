@@ -47,6 +47,9 @@ public class Salon {
     @Column(name = "stripe_suscripcion_id", length = 100)
     private String stripeSuscripcionId;
 
+    @Column(name = "stripe_cliente_id", length = 100)
+    private String stripeClienteId;
+
     @Embedded
     private ConfiguracionSalon configuracion;
 
@@ -126,6 +129,14 @@ public class Salon {
 
     public void setStripeSuscripcionId(String stripeSuscripcionId) {
         this.stripeSuscripcionId = stripeSuscripcionId;
+    }
+
+    public String getStripeClienteId() {
+        return stripeClienteId;
+    }
+
+    public void setStripeClienteId(String stripeClienteId) {
+        this.stripeClienteId = stripeClienteId;
     }
 
     public ConfiguracionSalon getConfiguracion() {

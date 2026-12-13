@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.headerDoesNotExist;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
@@ -94,12 +95,39 @@ class ProveedorOpenAiTest {
     }
 
     @Test
-    void detectaLlaveSinConfigurarYLanzaExcepcionSinLlamarAlServidor() {
+    void llamaAlServidorSinAuthorizationCuandoLlaveEsSinConfigurar() {
         properties.getOpenai().setLlave("sin-configurar");
 
-        assertFalse(proveedor.estaDisponible());
-        assertThrows(IllegalStateException.class, () -> proveedor.generar("Sistema", "Usuario", 512));
+        String jsonRespuesta = """
+                {
+                  "id": "chatcmpl-sim",
+                  "model": "gemini-2.5-flash",
+                  "choices": [
+                    {
+                      "index": 0,
+                      "message": {
+                        "role": "assistant",
+                        "content": "{\\"mensaje\\": \\"Respuesta simulada\\"}"
+                      }
+                    }
+                  ],
+                  "usage": {
+                    "prompt_tokens": 20,
+                    "completion_tokens": 10,
+                    "total_tokens": 30
+                  }
+                }
+                """;
+
+        mockServer.expect(requestTo("http://localhost:9999/simulador/v1/chat/completions"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(headerDoesNotExist("Authorization"))
+                .andRespond(withSuccess(jsonRespuesta, MediaType.APPLICATION_JSON));
+
+        assertTrue(proveedor.estaDisponible());
+        RespuestaIa respuesta = proveedor.generar("Sistema", "Usuario", 512);
         mockServer.verify();
+        assertEquals("{\"mensaje\": \"Respuesta simulada\"}", respuesta.contenido());
     }
 
     @Test

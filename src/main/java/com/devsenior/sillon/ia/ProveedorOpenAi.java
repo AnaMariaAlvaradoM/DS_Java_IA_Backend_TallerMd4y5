@@ -40,18 +40,13 @@ public class ProveedorOpenAi implements ProveedorIa {
         IaProperties.ProveedorConfig config = properties.getOpenai();
         return config != null
                 && tieneTexto(config.getUrl())
-                && tieneTexto(config.getModelo())
-                && tieneLlaveValida(config.getLlave());
+                && tieneTexto(config.getModelo());
     }
 
     @Override
     public RespuestaIa generar(String promptSistema, String mensajeUsuario, int maxTokens) {
         IaProperties.ProveedorConfig config = properties.getOpenai();
-        if (config == null || !tieneLlaveValida(config.getLlave())) {
-            log.error("Proveedor {} sin llave válida configurada; se activará el respaldo", nombre());
-            throw new IllegalStateException("Llave no configurada para el proveedor " + nombre());
-        }
-        if (!tieneTexto(config.getUrl()) || !tieneTexto(config.getModelo())) {
+        if (config == null || !tieneTexto(config.getUrl()) || !tieneTexto(config.getModelo())) {
             log.error("Proveedor {} sin URL o modelo configurado", nombre());
             throw new IllegalStateException("URL o modelo no configurado para el proveedor " + nombre());
         }
@@ -69,10 +64,13 @@ public class ProveedorOpenAi implements ProveedorIa {
         long inicio = System.currentTimeMillis();
         RespuestaOpenAi respuesta;
         try {
-            respuesta = restClientIa.post()
+            RestClient.RequestBodySpec solicitud = restClientIa.post()
                     .uri(url)
-                    .header("Authorization", "Bearer " + config.getLlave())
-                    .contentType(MediaType.APPLICATION_JSON)
+                    .contentType(MediaType.APPLICATION_JSON);
+            if (tieneLlaveValida(config.getLlave())) {
+                solicitud.header("Authorization", "Bearer " + config.getLlave().trim());
+            }
+            respuesta = solicitud
                     .body(peticion)
                     .retrieve()
                     .body(RespuestaOpenAi.class);

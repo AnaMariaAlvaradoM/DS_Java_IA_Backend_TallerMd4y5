@@ -31,6 +31,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
 class WebhookStripeServiceTest {
@@ -58,6 +59,7 @@ class WebhookStripeServiceTest {
                 salonRepository,
                 eventoStripeRepository,
                 propiedades,
+                new ObjectMapper(),
                 RELOJ_FIJO,
                 300,
                 200
@@ -168,6 +170,113 @@ class WebhookStripeServiceTest {
         assertNull(salon.getStripeSuscripcionId());
         assertEquals(240, salon.getCreditosIa());
         verify(salonRepository).save(salon);
+        verify(eventoStripeRepository).save(any(EventoStripe.class));
+    }
+
+    @Test
+    void procesaJsonRealistaDeStripeConCamposExtraParaCheckoutYCancelacion() {
+        Salon salon = crearSalon(1L, Plan.GRATIS, 10, null);
+        String payloadCheckout = """
+                {
+                  "id": "evt_real_checkout_1",
+                  "object": "event",
+                  "api_version": "2024-06-20",
+                  "created": 1733065200,
+                  "livemode": false,
+                  "pending_webhooks": 1,
+                  "type": "checkout.session.completed",
+                  "data": {
+                    "object": {
+                      "id": "cs_test_real_1",
+                      "object": "checkout.session",
+                      "amount_total": 1500,
+                      "currency": "usd",
+                      "customer": "cus_real_123",
+                      "subscription": "sub_real_123",
+                      "mode": "subscription",
+                      "payment_status": "paid",
+                      "status": "complete",
+                      "metadata": {
+                        "salonId": 1,
+                        "tipo": "SUSCRIPCION_PRO"
+                      }
+                    }
+                  }
+                }
+                """;
+        String firmaCheckout = firmarPayload(payloadCheckout);
+
+        when(eventoStripeRepository.existsById("evt_real_checkout_1")).thenReturn(false);
+        when(salonRepository.findById(1L)).thenReturn(Optional.of(salon));
+
+        WebhookResponse respCheckout = webhookStripeService.procesarWebhook(payloadCheckout, firmaCheckout);
+
+        assertTrue(respCheckout.recibido());
+        assertTrue(respCheckout.procesado());
+        assertEquals(Plan.PRO, salon.getPlan());
+        assertEquals("cus_real_123", salon.getStripeClienteId());
+        assertEquals("sub_real_123", salon.getStripeSuscripcionId());
+        assertEquals(310, salon.getCreditosIa());
+
+        String payloadCancelacion = """
+                {
+                  "id": "evt_real_cancel_1",
+                  "object": "event",
+                  "api_version": "2024-06-20",
+                  "created": 1733065300,
+                  "livemode": false,
+                  "type": "customer.subscription.deleted",
+                  "data": {
+                    "object": {
+                      "id": "sub_otra_ref",
+                      "object": "subscription",
+                      "customer": "cus_real_123",
+                      "status": "canceled",
+                      "cancel_at_period_end": false,
+                      "metadata": {
+                        "salonId": "1"
+                      }
+                    }
+                  }
+                }
+                """;
+        String firmaCancelacion = firmarPayload(payloadCancelacion);
+
+        when(eventoStripeRepository.existsById("evt_real_cancel_1")).thenReturn(false);
+        when(salonRepository.findByStripeSuscripcionId("sub_otra_ref")).thenReturn(Optional.empty());
+        when(salonRepository.findByStripeClienteId("cus_real_123")).thenReturn(Optional.of(salon));
+
+        WebhookResponse respCancelacion = webhookStripeService.procesarWebhook(payloadCancelacion, firmaCancelacion);
+
+        assertTrue(respCancelacion.recibido());
+        assertTrue(respCancelacion.procesado());
+        assertEquals(Plan.GRATIS, salon.getPlan());
+        assertNull(salon.getStripeSuscripcionId());
+        assertEquals(310, salon.getCreditosIa());
+    }
+
+    @Test
+    void devuelve200SinLanzar502CuandoFaltanMetadatosOpcionalesEnCheckout() {
+        String payload = """
+                {
+                  "id": "evt_sin_meta_1",
+                  "type": "checkout.session.completed",
+                  "data": {
+                    "object": {
+                      "id": "cs_sin_meta",
+                      "payment_status": "paid"
+                    }
+                  }
+                }
+                """;
+        String firma = firmarPayload(payload);
+        when(eventoStripeRepository.existsById("evt_sin_meta_1")).thenReturn(false);
+
+        WebhookResponse respuesta = webhookStripeService.procesarWebhook(payload, firma);
+
+        assertTrue(respuesta.recibido());
+        assertTrue(respuesta.procesado());
+        verify(salonRepository, never()).save(any());
         verify(eventoStripeRepository).save(any(EventoStripe.class));
     }
 

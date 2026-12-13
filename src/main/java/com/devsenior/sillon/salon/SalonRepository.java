@@ -17,6 +17,8 @@ public interface SalonRepository extends JpaRepository<Salon, Long> {
 
     Optional<Salon> findByStripeSuscripcionId(String stripeSuscripcionId);
 
+    Optional<Salon> findByStripeClienteId(String stripeClienteId);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Salon s SET s.creditosIa = s.creditosIa - 1 WHERE s.id = :salonId AND s.creditosIa > 0")
     int descontarCreditoSiDisponible(@Param("salonId") Long salonId);
