@@ -13,6 +13,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.devsenior.sillon.chat.ChatRespuesta;
+import com.devsenior.sillon.chat.ChatSolicitud;
+import com.devsenior.sillon.chat.GestionChat;
 import com.devsenior.sillon.cita.CitaRespuesta;
 import com.devsenior.sillon.cita.CitaSolicitud;
 
@@ -23,9 +26,11 @@ import jakarta.validation.Valid;
 public class PublicoControlador {
 
     private final GestionPublica gestion;
+    private final GestionChat chat;
 
-    public PublicoControlador(GestionPublica gestion) {
+    public PublicoControlador(GestionPublica gestion, GestionChat chat) {
         this.gestion = gestion;
+        this.chat = chat;
     }
 
     @GetMapping
@@ -45,5 +50,10 @@ public class PublicoControlador {
     @ResponseStatus(HttpStatus.CREATED)
     public CitaRespuesta reservar(@PathVariable String slug, @Valid @RequestBody CitaSolicitud solicitud) {
         return gestion.reservar(slug, solicitud);
+    }
+
+    @PostMapping("/chat")
+    public ChatRespuesta chat(@PathVariable String slug, @Valid @RequestBody ChatSolicitud solicitud) {
+        return chat.conversar(slug, solicitud);
     }
 }
