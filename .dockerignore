@@ -1,0 +1,13 @@
+target/
+.git/
+.github/
+.mvn/
+.idea/
+.vscode/
+.settings/
+node_modules/
+secrets.properties
+.env
+*.env
+*.log
+postman/
