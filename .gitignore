@@ -36,3 +36,4 @@ build/
 ### Secretos ###
 secrets.properties
 secrets.properties.properties
+postman/environments/*.environment.yaml

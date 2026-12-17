@@ -1,17 +1,47 @@
 $kind: http-request
-url: http://localhost:8080/auth/login
+url: https://devsenior-sillon.onrender.com/api/auth/login
 method: POST
 body:
   type: json
   content: "{\r
 
-    \  \"email\": \"felipe@gmail.com\",\r
+    \  \"email\": \"{{email_dueno}}\",\r
 
-    \  \"password\": \"12345678\"\r
+    \  \"password\": \"{{password_dueno}}\"\r
 
-    }\r\n"
+    }"
 auth:
-  type: bearer
-  credentials:
-    token: "{{json_web_token_01m0}}"
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Login correcto - HTTP 200\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      if (pm.response.code === 200) {\r
+
+      \    const respuesta = pm.response.json();\r
+
+      \r
+
+      \    pm.test(\"La respuesta contiene un JWT\", function () {\r
+
+      \        pm.expect(respuesta.token).to.be.a(\"string\").and.not.empty;\r
+
+      \    });\r
+
+      \r
+
+      \    if (respuesta.token) {\r
+
+      \        pm.environment.set(\"token\", respuesta.token);\r
+
+      \    }\r
+
+      }"
+    language: text/javascript
 order: 1000
