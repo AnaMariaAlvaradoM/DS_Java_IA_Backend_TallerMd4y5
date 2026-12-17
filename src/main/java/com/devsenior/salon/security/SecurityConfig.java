@@ -106,4 +106,15 @@ public class SecurityConfig {
 
         return configuration.getAuthenticationManager();
     }
+    @Bean
+    org.springframework.boot.web.servlet.FilterRegistrationBean<JwtAuthFilter>
+    jwtFilterRegistration(JwtAuthFilter filter) {
+
+        var registration =
+                new org.springframework.boot.web.servlet.FilterRegistrationBean<>(filter);
+
+        registration.setEnabled(false);
+
+        return registration;
+    }
 }

@@ -34,7 +34,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
 
-        System.out.println("HEADER: " + header);
 
         if (header != null && header.startsWith("Bearer ")) {
             try {
@@ -49,7 +48,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                         List.of(new SimpleGrantedAuthority("ROLE_" + principal.rol().name())));
 
                 System.out.println("JWT OK");
-                System.out.println(principal);
+
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             } catch (IllegalArgumentException exception) {
                 SecurityContextHolder.clearContext();
