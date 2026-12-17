@@ -101,7 +101,11 @@ public class CitaServicio {
 			throw new ConflictoException("La transición de estado no está permitida");
 		}
 		cita.setEstado(destino);
-		cita.setFechaActualizacion(LocalDateTime.now(reloj).truncatedTo(ChronoUnit.SECONDS));
+		LocalDateTime actualizacion = LocalDateTime.now(reloj).truncatedTo(ChronoUnit.SECONDS);
+		if (cita.getFechaCreacion() != null && !actualizacion.isAfter(cita.getFechaCreacion())) {
+			actualizacion = cita.getFechaCreacion().plusSeconds(1);
+		}
+		cita.setFechaActualizacion(actualizacion);
 		return aRespuesta(citaRepositorio.saveAndFlush(cita));
 	}
 
