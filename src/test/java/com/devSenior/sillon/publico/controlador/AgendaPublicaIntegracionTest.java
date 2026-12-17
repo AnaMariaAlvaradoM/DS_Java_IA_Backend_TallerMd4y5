@@ -6,6 +6,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.ZoneId;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,6 +21,8 @@ import org.springframework.test.web.servlet.MvcResult;
 @SpringBootTest
 @AutoConfigureMockMvc
 class AgendaPublicaIntegracionTest {
+
+	private static final ZoneId ZONA = ZoneId.of("America/Bogota");
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -52,13 +58,14 @@ class AgendaPublicaIntegracionTest {
 				.content("{\"nombre\":\"Ana\",\"telefono\":\"300 111 2233\"}"))
 				.andExpect(status().isConflict());
 
-		String cita = cita(servicioId, estilistaId, "2026-12-01T10:00:00", "3002223344");
+		LocalDate dia = diaHabil();
+		String cita = cita(servicioId, estilistaId, dia + "T10:00:00", "3002223344");
 		MvcResult creada = mockMvc.perform(post("/api/citas").header("Authorization", "Bearer " + tokenDueno)
 				.contentType(MediaType.APPLICATION_JSON).content(cita))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.estado").value("CONFIRMADA"))
 				.andExpect(jsonPath("$.origen").value("SALON"))
-				.andExpect(jsonPath("$.fin").value("2026-12-01T10:45:00"))
+				.andExpect(jsonPath("$.fin").value(dia + "T10:45:00"))
 				.andExpect(jsonPath("$.precio").value(35000))
 				.andReturn();
 		int citaId = idDe(creada);
@@ -67,15 +74,15 @@ class AgendaPublicaIntegracionTest {
 				.andExpect(status().isConflict());
 		mockMvc.perform(post("/api/citas").header("Authorization", "Bearer " + tokenDueno)
 				.contentType(MediaType.APPLICATION_JSON)
-				.content(cita(servicioId, estilistaId, "2026-12-01T11:00:00", "3002223344")))
+				.content(cita(servicioId, estilistaId, dia + "T11:00:00", "3002223344")))
 				.andExpect(status().isCreated());
 		mockMvc.perform(post("/api/citas").header("Authorization", "Bearer " + tokenDueno)
 				.contentType(MediaType.APPLICATION_JSON)
-				.content(cita(servicioId, estilistaId, "2026-12-06T10:00:00", "3002223344")))
+				.content(cita(servicioId, estilistaId, proximoDomingo() + "T10:00:00", "3002223344")))
 				.andExpect(status().isConflict());
 		mockMvc.perform(post("/api/citas").header("Authorization", "Bearer " + tokenDueno)
 				.contentType(MediaType.APPLICATION_JSON)
-				.content(cita(servicioId, estilistaId, "2026-12-01T10:15:00", "3002223344")))
+				.content(cita(servicioId, estilistaId, dia + "T10:15:00", "3002223344")))
 				.andExpect(status().isBadRequest());
 		mockMvc.perform(post("/api/citas").header("Authorization", "Bearer " + tokenDueno)
 				.contentType(MediaType.APPLICATION_JSON)
@@ -83,7 +90,7 @@ class AgendaPublicaIntegracionTest {
 				.andExpect(status().isConflict());
 		mockMvc.perform(post("/api/citas").header("Authorization", "Bearer " + tokenDueno)
 				.contentType(MediaType.APPLICATION_JSON)
-				.content(cita(servicioId, estilistaId, "2027-06-01T10:00:00", "3002223344")))
+				.content(cita(servicioId, estilistaId, LocalDate.now(ZONA).plusDays(91) + "T10:00:00", "3002223344")))
 				.andExpect(status().isBadRequest());
 
 		String tokenSara = tokenDeLogin("sara-" + marca + "@sillon.test");
@@ -106,16 +113,16 @@ class AgendaPublicaIntegracionTest {
 				.andExpect(jsonPath("$.estilistas[0].email").doesNotExist());
 		mockMvc.perform(post("/api/publico/salones/" + slug + "/reservas")
 				.contentType(MediaType.APPLICATION_JSON)
-				.content(cita(servicioId, estilistaId, "2026-12-01T12:00:00", "3005556677")))
+				.content(cita(servicioId, estilistaId, dia + "T12:00:00", "3005556677")))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.estado").value("PENDIENTE"))
 				.andExpect(jsonPath("$.origen").value("EN_LINEA"))
-				.andExpect(jsonPath("$.fin").value("2026-12-01T12:45:00"))
+				.andExpect(jsonPath("$.fin").value(dia + "T12:45:00"))
 				.andExpect(jsonPath("$.precio").value(35000));
 		mockMvc.perform(get("/api/publico/salones/" + slug + "/disponibilidad")
 				.param("servicioId", String.valueOf(servicioId))
 				.param("estilistaId", String.valueOf(estilistaId))
-				.param("fecha", "2026-12-01"))
+				.param("fecha", dia.toString()))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.horariosLibres", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("10:00:00"))))
 				.andExpect(jsonPath("$.horariosLibres", org.hamcrest.Matchers.hasItem("13:00:00")));
@@ -125,12 +132,28 @@ class AgendaPublicaIntegracionTest {
 				.andExpect(status().isNotFound());
 		mockMvc.perform(post("/api/citas").header("Authorization", "Bearer " + tokenOtro)
 				.contentType(MediaType.APPLICATION_JSON)
-				.content(cita(servicioId, saraId, "2026-12-02T10:00:00", "3001112233")))
+				.content(cita(servicioId, saraId, dia + "T15:00:00", "3001112233")))
 				.andExpect(status().isNotFound());
 		mockMvc.perform(post("/api/clientes").header("Authorization", "Bearer " + tokenOtro)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"nombre\":\"Ana\",\"telefono\":\"3001112233\"}"))
 				.andExpect(status().isCreated());
+	}
+
+	private LocalDate diaHabil() {
+		LocalDate dia = LocalDate.now(ZONA).plusDays(2);
+		while (dia.getDayOfWeek() == DayOfWeek.SUNDAY) {
+			dia = dia.plusDays(1);
+		}
+		return dia;
+	}
+
+	private LocalDate proximoDomingo() {
+		LocalDate dia = LocalDate.now(ZONA).plusDays(1);
+		while (dia.getDayOfWeek() != DayOfWeek.SUNDAY) {
+			dia = dia.plusDays(1);
+		}
+		return dia;
 	}
 
 	private int idDe(MvcResult resultado) throws Exception {
