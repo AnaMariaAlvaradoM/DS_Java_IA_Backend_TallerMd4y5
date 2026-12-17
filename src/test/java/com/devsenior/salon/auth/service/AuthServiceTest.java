@@ -264,23 +264,21 @@ class AuthServiceTest {
 
     private RegistroRequest registration() {
 
-        RegistroRequest request =
-                new RegistroRequest();
+        RegistroRequest request = new RegistroRequest();
 
-        request.setNombreSalon(
-                "Peluquería El Niño");
+        request.setNombreSalon("Peluquería El Niño");
 
-        request.setNombreDueno(
-                "Felipe");
+        request.setCiudad("Medellín");
 
-        request.setApellidoDueno(
-                "Dueno");
+        request.setDireccion("Calle 10 # 20-30");
 
-        request.setEmail(
-                "Felipe.Owner@Example.com");
+        request.setNombreDueno("Felipe");
 
-        request.setPassword(
-                "StrongTestPass123!");
+        request.setApellidoDueno("Dueno");
+
+        request.setEmail("Felipe.Owner@Example.com");
+
+        request.setPassword("StrongTestPass123!");
 
         return request;
     }

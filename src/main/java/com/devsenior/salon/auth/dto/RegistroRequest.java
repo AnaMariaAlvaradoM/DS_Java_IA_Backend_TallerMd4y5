@@ -7,7 +7,16 @@ import jakarta.validation.constraints.Size;
 public class RegistroRequest {
 
     @NotBlank
+    @Size(max = 100)
     private String nombreSalon;
+
+    @NotBlank
+    @Size(max = 60)
+    private String ciudad;
+
+    @NotBlank
+    @Size(max = 150)
+    private String direccion;
 
     @NotBlank
     private String nombreDueno;
@@ -23,12 +32,31 @@ public class RegistroRequest {
     @Size(min = 8)
     private String password;
 
+    public RegistroRequest() {
+    }
+
     public String getNombreSalon() {
         return nombreSalon;
     }
 
     public void setNombreSalon(String nombreSalon) {
         this.nombreSalon = nombreSalon;
+    }
+
+    public String getCiudad() {
+        return ciudad;
+    }
+
+    public void setCiudad(String ciudad) {
+        this.ciudad = ciudad;
+    }
+
+    public String getDireccion() {
+        return direccion;
+    }
+
+    public void setDireccion(String direccion) {
+        this.direccion = direccion;
     }
 
     public String getNombreDueno() {

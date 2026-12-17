@@ -57,7 +57,7 @@ public class AuthService {
         if (email.equals(adminEmail)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "Ese correo está reservado para la cuenta ADMINa");
+                    "Ese correo está reservado para la cuenta administradora");
         }
 
         if (usuarioRepository.existsByEmailIgnoreCase(email)) {
@@ -68,23 +68,37 @@ public class AuthService {
 
         Salon salon = new Salon();
 
-        salon.setNombre(request.getNombreSalon());
+        salon.setNombre(
+                request.getNombreSalon().trim());
+
         salon.setSlug(
                 generarSlugUnico(
                         request.getNombreSalon()));
+
+        salon.setCiudad(
+                request.getCiudad().trim());
+
+        salon.setDireccion(
+                request.getDireccion().trim());
 
         salon = salonRepository.save(salon);
 
         Usuario usuario = new Usuario();
 
-        usuario.setNombre(request.getNombreDueno());
-        usuario.setApellido(request.getApellidoDueno());
+        usuario.setNombre(
+                request.getNombreDueno().trim());
+
+        usuario.setApellido(
+                request.getApellidoDueno().trim());
+
         usuario.setEmail(email);
+
         usuario.setPassword(
                 passwordEncoder.encode(
                         request.getPassword()));
 
         usuario.setRol(RolUsuario.DUENO);
+        usuario.setActivo(true);
         usuario.setSalon(salon);
 
         usuario = usuarioRepository.save(usuario);
@@ -99,18 +113,8 @@ public class AuthService {
 
         try {
 
-            String email = normalizarEmail(
-                    request.getEmail());
-
-            Usuario usuarioDebug = usuarioRepository
-                    .findByEmailIgnoreCase(email)
-                    .orElseThrow();
-
-            System.out.println(
-                    "PASSWORD MATCH = " +
-                            passwordEncoder.matches(
-                                    request.getPassword(),
-                                    usuarioDebug.getPassword()));
+            String email =
+                    normalizarEmail(request.getEmail());
 
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(
@@ -124,9 +128,10 @@ public class AuthService {
                                     HttpStatus.UNAUTHORIZED,
                                     "Credenciales inválidas"));
 
-            String salonSlug = usuario.getSalon() != null
-                    ? usuario.getSalon().getSlug()
-                    : null;
+            String salonSlug =
+                    usuario.getSalon() != null
+                            ? usuario.getSalon().getSlug()
+                            : null;
 
             return new TokenResponse(
                     jwtService.issue(usuario),
@@ -151,7 +156,8 @@ public class AuthService {
 
     private String generarSlugUnico(String nombreSalon) {
 
-        String base = Salon.generarSlugBase(nombreSalon);
+        String base =
+                Salon.generarSlugBase(nombreSalon);
 
         String slug = base;
         int contador = 2;
