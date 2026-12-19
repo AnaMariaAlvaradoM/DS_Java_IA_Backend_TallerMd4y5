@@ -218,7 +218,9 @@ public class CitaService {
                     "Uno de los servicios tiene precio inválido");
         }
         if (request.getFecha().isBefore(LocalDate.now()))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se pueden reservar citas en fechas pasadas");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No se pueden reservar citas en fechas pasadas");
+
         if (request.getFecha().getDayOfWeek() == DayOfWeek.SUNDAY
                 && !Boolean.TRUE.equals(salon.getAbreDomingos())) {
 
