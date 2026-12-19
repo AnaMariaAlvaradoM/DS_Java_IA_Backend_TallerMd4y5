@@ -284,22 +284,87 @@ public class CitaService {
     }
 
     @Transactional
-    public Cita actualizarEstado(Long citaId, ActualizarEstadoCitaRequest request, UsuarioAutenticado actor) {
-        if (actor.rol() != RolUsuario.ESTILISTA || actor.salonId() == null) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo el estilista asignado puede actualizar la cita");
+    public Cita actualizarEstado(
+            Long citaId,
+            ActualizarEstadoCitaRequest request,
+            UsuarioAutenticado actor) {
+
+        if (actor == null || actor.salonId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Usuario no autenticado");
         }
 
-        Cita cita = citaRepository.findByIdAndSalonIdAndEstilistaId(citaId, actor.salonId(), actor.id())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cita no encontrada"));
-        if (request.getEstado() != EstadoCita.COMPLETADA && request.getEstado() != EstadoCita.NO_ASISTIO) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Solo se permite cambiar el estado a COMPLETADA o NO_ASISTIO");
+        boolean esDueno = actor.rol() == RolUsuario.DUENO;
+        boolean esEstilista = actor.rol() == RolUsuario.ESTILISTA;
+
+        if (!esDueno && !esEstilista) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "No tienes permiso para modificar citas");
         }
-        if (cita.getEstado() == EstadoCita.COMPLETADA || cita.getEstado() == EstadoCita.NO_ASISTIO) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "La cita ya tiene un estado final");
+
+        Cita cita;
+
+        if (esDueno) {
+            cita = citaRepository
+                    .findByIdAndSalonId(citaId, actor.salonId())
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND,
+                            "Cita no encontrada"));
+        } else {
+            cita = citaRepository
+                    .findByIdAndSalonIdAndEstilistaId(
+                            citaId,
+                            actor.salonId(),
+                            actor.id())
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND,
+                            "Cita no encontrada"));
         }
-        cita.setEstado(request.getEstado());
-        return citaRepository.save(cita);
+
+        EstadoCita actual = cita.getEstado();
+        EstadoCita nuevo = request.getEstado();
+
+        if (nuevo == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El nuevo estado es obligatorio");
+        }
+
+        if (esEstilista
+                && nuevo != EstadoCita.COMPLETADA
+                && nuevo != EstadoCita.NO_ASISTIO) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "El estilista solo puede marcar COMPLETADA o NO_ASISTIO");
+        }
+
+        boolean transicionValida = switch (actual) {
+
+            case PENDIENTE ->
+                    nuevo == EstadoCita.CONFIRMADA
+                            || nuevo == EstadoCita.CANCELADA;
+
+            case CONFIRMADA ->
+                    nuevo == EstadoCita.COMPLETADA
+                            || nuevo == EstadoCita.CANCELADA
+                            || nuevo == EstadoCita.NO_ASISTIO;
+
+            case COMPLETADA, CANCELADA, NO_ASISTIO, RESERVADA -> false;
+        };
+
+        if (!transicionValida) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Transición de estado no permitida: "
+                            + actual + " a " + nuevo);
+        }
+
+        cita.setEstado(nuevo);
+
+        return citaRepository.saveAndFlush(cita);
     }
 
     private Cliente crearCliente(

@@ -67,4 +67,9 @@ public interface CitaRepository
             Long estilistaId,
             LocalDate fecha,
             List<EstadoCita> estados);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Cita> findByIdAndSalonId(
+            Long id,
+            Long salonId);
 }

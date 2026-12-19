@@ -101,6 +101,7 @@ class CitaServiceTest {
         when(citaRepository.findConflicts(eq(3L), any(LocalDate.class), any(LocalTime.class),
                 any(LocalTime.class), any())).thenReturn(List.of());
         when(citaRepository.save(any(Cita.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(citaRepository.saveAndFlush(any(Cita.class))).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test
@@ -216,6 +217,36 @@ class CitaServiceTest {
 
         assertEquals("No se pueden reservar horarios pasados", exception.getReason());
         verify(citaRepository, never()).save(any(Cita.class));
+    }
+
+    @Test
+    void duenoPuedeConfirmarReservaPendiente() {
+
+        Cita cita = new Cita();
+        cita.setEstado(EstadoCita.PENDIENTE);
+
+        when(citaRepository.findByIdAndSalonId(20L, 1L))
+                .thenReturn(Optional.of(cita));
+
+        ActualizarEstadoCitaRequest request =
+                new ActualizarEstadoCitaRequest();
+
+        request.setEstado(EstadoCita.CONFIRMADA);
+
+        Cita actualizada = citaService.actualizarEstado(
+                20L,
+                request,
+                new UsuarioAutenticado(
+                        8L,
+                        "owner@example.com",
+                        RolUsuario.DUENO,
+                        1L));
+
+        assertEquals(
+                EstadoCita.CONFIRMADA,
+                actualizada.getEstado());
+
+        verify(citaRepository).saveAndFlush(cita);
     }
 
     @Test
