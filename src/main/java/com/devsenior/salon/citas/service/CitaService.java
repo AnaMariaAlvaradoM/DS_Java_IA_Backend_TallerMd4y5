@@ -198,7 +198,7 @@ public class CitaService {
             if (!estilista.getServicios().contains(servicio)) {
 
                 throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
+                        HttpStatus.CONFLICT,
                         "El servicio no está asignado al estilista");
             }
         }
