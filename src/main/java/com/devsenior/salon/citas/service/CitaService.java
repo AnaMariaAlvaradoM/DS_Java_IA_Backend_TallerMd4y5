@@ -241,7 +241,7 @@ public class CitaService {
 
         if (request.getHoraInicio().isBefore(salon.getHoraApertura()) || !fin.isAfter(request.getHoraInicio())
                 || fin.isAfter(salon.getHoraCierre()))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "La cita debe estar dentro del horario " + salon.getHoraApertura() + "-" + salon.getHoraCierre());
 
         if (!citaRepository.findConflicts(estilista.getId(), request.getFecha(),
