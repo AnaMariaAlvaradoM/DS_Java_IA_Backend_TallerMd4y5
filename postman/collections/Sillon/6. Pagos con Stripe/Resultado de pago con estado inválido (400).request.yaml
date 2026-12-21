@@ -1,0 +1,18 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/pagos/resultado?estado=desconocido
+method: GET
+queryParams:
+  estado: desconocido
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test("Estado de pago inválido devuelve 400", function () {
+          pm.response.to.have.status(400);
+      });
+
+      pm.test("La API devuelve un error de validación", function () {
+          const respuesta = pm.response.json();
+          pm.expect(respuesta.codigo).to.eql(400);
+      });
+    language: text/javascript
+order: 3000

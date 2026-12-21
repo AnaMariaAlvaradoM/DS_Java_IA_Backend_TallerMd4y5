@@ -1,0 +1,26 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/pagos/webhook
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: "{\r
+
+    \  \"id\": \"evt_prueba_sin_firma\",\r
+
+    \  \"type\": \"checkout.session.completed\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Webhook sin firma devuelve 400", function () {
+          pm.response.to.have.status(400);
+      });
+
+      pm.test("El servidor rechaza el webhook sin firma", function () {
+          pm.expect(pm.response.code).to.eql(400);
+      });
+    language: text/javascript
+order: 9000

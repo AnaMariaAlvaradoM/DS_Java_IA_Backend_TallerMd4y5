@@ -1,0 +1,16 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/pagos/creditos
+method: POST
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Checkout de créditos sin token devuelve 401", function () {
+          pm.response.to.have.status(401);
+      });
+
+      pm.test("La API devuelve error de autenticación", function () {
+          const respuesta = pm.response.json();
+          pm.expect(respuesta.codigo).to.eql(401);
+      });
+    language: text/javascript
+order: 10000

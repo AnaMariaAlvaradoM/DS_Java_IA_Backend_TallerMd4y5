@@ -1,0 +1,20 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/pagos/creditos
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_mateo}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Estilista no puede comprar créditos: 403", function () {
+          pm.response.to.have.status(403);
+      });
+
+      pm.test("La API devuelve acceso prohibido", function () {
+          const respuesta = pm.response.json();
+          pm.expect(respuesta.codigo).to.eql(403);
+      });
+    language: text/javascript
+order: 11000

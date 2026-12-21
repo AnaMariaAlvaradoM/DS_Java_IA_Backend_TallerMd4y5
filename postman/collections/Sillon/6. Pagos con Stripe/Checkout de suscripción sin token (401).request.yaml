@@ -1,0 +1,16 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/pagos/suscripcion
+method: POST
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Checkout sin token devuelve 401", function () {
+          pm.response.to.have.status(401);
+      });
+
+      pm.test("La API rechaza la solicitud no autenticada", function () {
+          const respuesta = pm.response.json();
+          pm.expect(respuesta.codigo).to.eql(401);
+      });
+    language: text/javascript
+order: 4000

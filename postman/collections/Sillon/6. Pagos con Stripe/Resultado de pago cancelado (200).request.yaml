@@ -1,0 +1,25 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/pagos/resultado?estado=cancelado
+method: GET
+queryParams:
+  estado: cancelado
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Pago cancelado devuelve 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("La respuesta confirma la cancelación", function () {
+          const respuesta = pm.response.json();
+
+          pm.expect(respuesta.mensaje).to.be.a("string");
+          pm.expect(respuesta.mensaje).to.include("cancelado");
+          pm.expect(respuesta.mensaje).to.include("No se realizó ningún cambio");
+      });
+    language: text/javascript
+order: 1000
