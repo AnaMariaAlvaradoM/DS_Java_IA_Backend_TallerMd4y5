@@ -4,9 +4,9 @@ API REST multi-inquilino en **Java 17** y **Spring Boot 4.1** para barberías y 
 
 ## Despliegue en producción (Render + Supabase)
 
-- **URL de producción (Render):** `https://TU-APP.onrender.com` *(reemplaza `TU-APP` por el subdominio real de tu servicio en Render antes de hacer el último `git push`)*
-- **Swagger UI:** `https://TU-APP.onrender.com/swagger-ui.html` (local: `http://localhost:8080/swagger-ui.html`)
-- **Especificación OpenAPI JSON:** `https://TU-APP.onrender.com/v3/api-docs` (local: `http://localhost:8080/v3/api-docs`)
+- **URL de producción (Render):** `https://ds-java-ia-backend-tallermd4y5-b8ez.onrender.com`
+- **Swagger UI:** https://ds-java-ia-backend-tallermd4y5-b8ez.onrender.com/swagger-ui.html (local: `http://localhost:8080/swagger-ui.html`)
+- **Especificación OpenAPI JSON:** https://ds-java-ia-backend-tallermd4y5-b8ez.onrender.com/v3/api-docs (local: `http://localhost:8080/v3/api-docs`)
 
 ### Guía rápida para desplegar en Render con Supabase
 
