@@ -20,6 +20,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 
+import org.springframework.web.ErrorResponseException;
+import org.springframework.web.server.ResponseStatusException;
+
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -32,8 +35,7 @@ public class GlobalExceptionHandler
         extends ResponseEntityExceptionHandler {
 
     private static final Logger log =
-            LoggerFactory.getLogger(
-                    GlobalExceptionHandler.class);
+            LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     // VALIDACIONES DE DTO CON @Valid
 
@@ -66,6 +68,49 @@ public class GlobalExceptionHandler
 
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
+                .headers(headers)
+                .body(respuesta);
+    }
+
+    // RESPONSE STATUS EXCEPTION Y ERRORES HTTP DE SPRING
+
+    @Override
+    protected ResponseEntity<Object> handleErrorResponseException(
+            ErrorResponseException exception,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+
+        HttpStatus estado = HttpStatus.resolve(status.value());
+
+        String nombreError = estado != null
+                ? estado.getReasonPhrase()
+                : "Error HTTP";
+
+        String mensaje = null;
+
+        if (exception instanceof ResponseStatusException respuestaEstado) {
+            mensaje = respuestaEstado.getReason();
+        }
+
+        if ((mensaje == null || mensaje.isBlank())
+                && exception.getBody() != null) {
+            mensaje = exception.getBody().getDetail();
+        }
+
+        if (mensaje == null || mensaje.isBlank()) {
+            mensaje = nombreError;
+        }
+
+        RespuestaError respuesta =
+                new RespuestaError(
+                        status.value(),
+                        nombreError,
+                        mensaje,
+                        LocalDateTime.now());
+
+        return ResponseEntity
+                .status(status)
                 .headers(headers)
                 .body(respuesta);
     }
