@@ -44,3 +44,7 @@ resultado.json
 notas.csv
 *.class
 /_docente/
+
+# Entornos publicos de Postman
+!postman/environments/sillon-local-public.environment.yaml
+!postman/environments/sillon-production-public.environment.yaml
