@@ -25,6 +25,8 @@ import com.devsenior.salon.usuarios.repository.UsuarioRepository;
 @Service
 public class AuthService {
 
+    private static final long EXPIRACION_MINUTOS = 720;
+
     private final UsuarioRepository usuarioRepository;
     private final SalonRepository salonRepository;
     private final PasswordEncoder passwordEncoder;
@@ -103,10 +105,7 @@ public class AuthService {
 
         usuario = usuarioRepository.save(usuario);
 
-        return new TokenResponse(
-                jwtService.issue(usuario),
-                "Bearer",
-                salon.getSlug());
+        return construirTokenResponse(usuario);
     }
 
     public TokenResponse login(LoginRequest request) {
@@ -128,15 +127,7 @@ public class AuthService {
                                     HttpStatus.UNAUTHORIZED,
                                     "Credenciales inválidas"));
 
-            String salonSlug =
-                    usuario.getSalon() != null
-                            ? usuario.getSalon().getSlug()
-                            : null;
-
-            return new TokenResponse(
-                    jwtService.issue(usuario),
-                    "Bearer",
-                    salonSlug);
+            return construirTokenResponse(usuario);
 
         } catch (AuthenticationException ex) {
 
@@ -144,6 +135,40 @@ public class AuthService {
                     HttpStatus.UNAUTHORIZED,
                     "Credenciales inválidas");
         }
+    }
+
+    private TokenResponse construirTokenResponse(Usuario usuario) {
+
+        Salon salon = usuario.getSalon();
+
+        Long salonId =
+                salon != null
+                        ? salon.getId()
+                        : null;
+
+        String salonSlug =
+                salon != null
+                        ? salon.getSlug()
+                        : null;
+
+        String nombre = usuario.getNombre();
+
+        if (usuario.getApellido() != null
+                && !usuario.getApellido().isBlank()) {
+
+            nombre = nombre + " " + usuario.getApellido();
+        }
+
+        return new TokenResponse(
+                jwtService.issue(usuario),
+                "Bearer",
+                EXPIRACION_MINUTOS,
+                usuario.getId(),
+                nombre,
+                usuario.getRol().name(),
+                salonId,
+                salonSlug
+        );
     }
 
     private String normalizarEmail(String email) {
