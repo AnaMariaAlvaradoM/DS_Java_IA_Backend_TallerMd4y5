@@ -1,6 +1,10 @@
 package com.devsenior.salon.security;
 
+import java.io.IOException;
+import java.time.LocalDateTime;
+
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,7 +17,6 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
@@ -31,9 +34,22 @@ public class SecurityConfig {
                         session.sessionCreationPolicy(
                                 SessionCreationPolicy.STATELESS))
 
-                .exceptionHandling(exception ->
-                        exception.authenticationEntryPoint(
-                                new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .exceptionHandling(exception -> exception
+
+                        .authenticationEntryPoint(
+                                (request, response, authException) ->
+                                        escribirError(
+                                                response,
+                                                HttpStatus.UNAUTHORIZED,
+                                                "No autenticado o token inválido"))
+
+                        .accessDeniedHandler(
+                                (request, response, accessDeniedException) ->
+                                        escribirError(
+                                                response,
+                                                HttpStatus.FORBIDDEN,
+                                                "No tiene permiso para realizar esta operación"))
+                )
 
                 .authorizeHttpRequests(auth -> auth
 
@@ -98,6 +114,34 @@ public class SecurityConfig {
                         UsernamePasswordAuthenticationFilter.class)
 
                 .build();
+    }
+
+    private void escribirError(
+            HttpServletResponse response,
+            HttpStatus estado,
+            String mensaje) throws IOException {
+
+        response.setStatus(estado.value());
+        response.setCharacterEncoding("UTF-8");
+        response.setContentType("application/json;charset=UTF-8");
+
+        String fecha = LocalDateTime.now().toString();
+
+        String json = """
+                {
+                  "codigo": %d,
+                  "error": "%s",
+                  "mensaje": "%s",
+                  "fecha": "%s"
+                }
+                """.formatted(
+                estado.value(),
+                estado.getReasonPhrase(),
+                mensaje,
+                fecha);
+
+        response.getWriter().write(json);
+        response.getWriter().flush();
     }
 
     @Bean
