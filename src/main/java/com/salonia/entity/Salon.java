@@ -40,7 +40,7 @@ public class Salon {
     private String slug;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "VARCHAR(50)")
     private Plan plan = Plan.GRATIS;
 
     @Column(nullable = false)

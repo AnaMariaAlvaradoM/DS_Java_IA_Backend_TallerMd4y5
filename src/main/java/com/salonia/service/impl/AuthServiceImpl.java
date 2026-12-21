@@ -42,29 +42,38 @@ public class AuthServiceImpl implements AuthService {
             );
         }
 
-        // Obtener o crear el salón
-        Salon salon = salonRepository.findById(1L)
-                .orElseGet(() -> {
+        // Cada registro crea su propio salón
+        // plan = GRATIS y creditosIa = 10 ya vienen por defecto en la entidad
+        Salon salon = new Salon();
+        salon.setNombre(
+                request.nombreSalon() != null && !request.nombreSalon().isBlank()
+                        ? request.nombreSalon()
+                        : "Salón de " + request.nombre()
+        );
+        salon.setCiudad(
+                request.ciudad() != null && !request.ciudad().isBlank()
+                        ? request.ciudad()
+                        : "Ciudad por defecto"
+        );
+        salon.setDireccion(
+                request.direccion() != null && !request.direccion().isBlank()
+                        ? request.direccion()
+                        : "Dirección por defecto"
+        );
+        salon.setTelefono(
+                request.telefono() != null && !request.telefono().isBlank()
+                        ? request.telefono()
+                        : "0000000000"
+        );
+        salon.setActivo(true);
 
-                    Salon nuevoSalon = new Salon();
-
-                    nuevoSalon.setNombre("Salón principal");
-                    nuevoSalon.setCiudad("Ciudad por defecto");
-                    nuevoSalon.setDireccion("Dirección por defecto");
-                    nuevoSalon.setTelefono("0000000000");
-                    nuevoSalon.setActivo(true);
-
-                    return salonRepository.save(nuevoSalon);
-                });
+        salon = salonRepository.save(salon);
 
         // Crear usuario
         Usuario usuario = new Usuario();
-
         usuario.setNombre(request.nombre());
         usuario.setEmail(request.email());
-        usuario.setPassword(
-                passwordEncoder.encode(request.password())
-        );
+        usuario.setPassword(passwordEncoder.encode(request.password()));
         usuario.setRol(request.rol());
         usuario.setSalon(salon);
 
@@ -75,9 +84,7 @@ public class AuthServiceImpl implements AuthService {
                 org.springframework.security.core.userdetails.User
                         .withUsername(usuario.getEmail())
                         .password(usuario.getPassword())
-                        .authorities(
-                                "ROLE_" + usuario.getRol().name()
-                        )
+                        .authorities("ROLE_" + usuario.getRol().name())
                         .build();
 
         // Generar token
@@ -105,9 +112,7 @@ public class AuthServiceImpl implements AuthService {
         Usuario usuario = usuarioRepository
                 .findByEmail(request.email())
                 .orElseThrow(() ->
-                        new EntityNotFoundException(
-                                "Usuario no encontrado"
-                        )
+                        new EntityNotFoundException("Usuario no encontrado")
                 );
 
         // Preparar datos del usuario
@@ -115,9 +120,7 @@ public class AuthServiceImpl implements AuthService {
                 org.springframework.security.core.userdetails.User
                         .withUsername(usuario.getEmail())
                         .password(usuario.getPassword())
-                        .authorities(
-                                "ROLE_" + usuario.getRol().name()
-                        )
+                        .authorities("ROLE_" + usuario.getRol().name())
                         .build();
 
         // Generar token
