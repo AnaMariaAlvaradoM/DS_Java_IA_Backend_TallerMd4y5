@@ -1,0 +1,28 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/clientes
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Clientes del salón: 200 OK\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"El salón tiene exactamente 2 clientes\", function () {\r
+
+      \    const clientes = pm.response.json();\r
+
+      \    pm.expect(clientes).to.be.an(\"array\");\r
+
+      \    pm.expect(clientes.length).to.eql(2);\r
+
+      });"
+    language: text/javascript
+order: 16000

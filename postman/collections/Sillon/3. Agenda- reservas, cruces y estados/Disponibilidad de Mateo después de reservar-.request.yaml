@@ -1,0 +1,41 @@
+$kind: http-request
+name: Disponibilidad de Mateo después de reservar.
+url: https://devsenior-sillon.onrender.com/api/publico/salones/{{slug_salon_a}}/disponibilidad?servicioId={{servicio_corte_id}}&estilistaId={{estilista_mateo_id}}&fecha={{fecha_agenda}}
+method: GET
+queryParams:
+  servicioId: "{{servicio_corte_id}}"
+  estilistaId: "{{estilista_mateo_id}}"
+  fecha: "{{fecha_agenda}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Disponibilidad después de reservar devuelve 200\", function ()
+      {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Los horarios cruzados están bloqueados\", function () {\r
+
+      \    const respuesta = pm.response.json();\r
+
+      \r
+
+      \    const horarios = respuesta.horariosLibres.map(h => h.substring(0,
+      5));\r
+
+      \r
+
+      \    pm.expect(horarios).to.not.include(\"09:30\");\r
+
+      \    pm.expect(horarios).to.not.include(\"10:00\");\r
+
+      \    pm.expect(horarios).to.not.include(\"10:30\");\r
+
+      \    pm.expect(horarios).to.include(\"11:00\");\r
+
+      });"
+    language: text/javascript
+order: 4000

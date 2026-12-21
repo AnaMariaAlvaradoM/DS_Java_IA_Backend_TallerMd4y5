@@ -1,0 +1,70 @@
+$kind: http-request
+name: Crear estilista Mateo.
+url: https://devsenior-sillon.onrender.com/api/estilistas
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"nombre\": \"Mateo Gil\",\r
+
+    \  \"email\": \"mateo.{{$timestamp}}@example.com\",\r
+
+    \  \"password\": \"MateoPrueba2026!\",\r
+
+    \  \"servicioIds\": [\r
+
+    \    {{servicio_corte_id}},\r
+
+    \    {{servicio_barba_id}}\r
+
+    \  ]\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Crear Mateo devuelve 201\", function () {\r
+
+      \    pm.response.to.have.status(201);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Mateo tiene dos servicios asignados\", function () {\r
+
+      \    const respuesta = pm.response.json();\r
+
+      \r
+
+      \    pm.expect(respuesta.id).to.be.a(\"number\");\r
+
+      \    pm.expect(respuesta.nombre).to.eql(\"Mateo Gil\");\r
+
+      \    pm.expect(respuesta.servicios).to.be.an(\"array\");\r
+
+      \    pm.expect(respuesta.servicios).to.have.lengthOf(2);\r
+
+      });\r
+
+      \r
+
+      if (pm.response.code === 201) {\r
+
+      \    const respuesta = pm.response.json();\r
+
+      \r
+
+      \    if (respuesta.id) {\r
+
+      \        pm.collectionVariables.set(\"estilista_mateo_id\", respuesta.id);\r
+
+      \    }\r
+
+      }"
+    language: text/javascript
+order: 4000

@@ -1,0 +1,23 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/auth/registro
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"nombreSalon\": \"Salón Aurora {{$timestamp}}\",\r
+
+    \  \"ciudad\": \"Bogotá\",\r
+
+    \  \"direccion\": \"Carrera 15 # 85-40\",\r
+
+    \  \"nombreDueno\": \"Diana\",\r
+
+    \  \"apellidoDueno\": \"Torres\",\r
+
+    \  \"email\": \"{{email_salon_b}}\",\r
+
+    \  \"password\": \"PruebaSillon2026!\"\r
+
+    }"
+order: 1000

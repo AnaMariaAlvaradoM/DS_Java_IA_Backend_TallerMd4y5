@@ -1,0 +1,48 @@
+$kind: http-request
+name: Reserva en línea de Valentina con Mateo.
+url: https://devsenior-sillon.onrender.com/api/publico/salones/{{slug_salon_a}}/reservas
+method: POST
+
+body:
+  type: json
+  content: |
+    {
+      "clienteNombre": "Valentina Ruiz",
+      "clienteTelefono": "3001112233",
+      "servicioId": {{servicio_corte_id}},
+      "estilistaId": {{estilista_mateo_id}},
+      "inicio": "{{fecha_agenda}}T10:00:00",
+      "nota": "Reserva de prueba automatizada"
+    }
+
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test("Reserva en línea devuelve 201", function () {
+          pm.response.to.have.status(201);
+      });
+
+      pm.test("Reserva de Valentina tiene los datos correctos", function () {
+          const respuesta = pm.response.json();
+
+          pm.expect(respuesta.estado).to.eql("PENDIENTE");
+          pm.expect(respuesta.origen).to.eql("EN_LINEA");
+          pm.expect(Number(respuesta.precioAcordado)).to.eql(35000);
+
+          pm.expect(respuesta.horaInicio).to.eql("10:00:00");
+          pm.expect(respuesta.horaFin).to.eql("10:45:00");
+
+          pm.expect(respuesta.estilistaNombre).to.eql("Mateo Gil");
+          pm.expect(respuesta.serviciosNombres).to.include("Corte clásico");
+      });
+
+      if (pm.response.code === 201) {
+          const respuesta = pm.response.json();
+
+          if (respuesta.id != null) {
+              pm.collectionVariables.set("cita_valentina_id", respuesta.id);
+          }
+      }
+
+order: 3000

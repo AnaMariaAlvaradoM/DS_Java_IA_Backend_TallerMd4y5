@@ -1,0 +1,22 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/salon
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_b}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Mi salón B devuelve 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("El salón B tiene un ID válido", function () {
+          const respuesta = pm.response.json();
+
+          pm.expect(respuesta.id).to.be.a("number");
+          pm.collectionVariables.set("salon_b_id", respuesta.id);
+      });
+    language: text/javascript
+order: 2000

@@ -13,3 +13,60 @@ variables:
   - key: json_web_token_0bj6
     secret: true
     disabled: false
+  - key: token_salon_a
+    secret: true
+    disabled: false
+  - key: slug_salon_a
+    value: ""
+    disabled: false
+  - key: email_salon_a
+    value: ""
+    disabled: false
+  - key: servicio_corte_id
+    value: ""
+    disabled: false
+  - key: servicio_barba_id
+    value: ""
+    disabled: false
+  - key: estilista_mateo_id
+    value: ""
+    disabled: false
+  - key: estilista_sara_id
+    value: ""
+    disabled: false
+  - key: fecha_agenda
+    value: ""
+    disabled: false
+  - key: salon_a_id
+    value: ""
+    disabled: false
+  - key: fecha_pasada
+    value: ""
+    disabled: false
+  - key: fecha_domingo
+    value: ""
+    disabled: false
+  - key: json_web_token_1cnf
+    secret: true
+    disabled: false
+  - key: token_mateo
+    secret: true
+    disabled: false
+  - key: cita_valentina_id
+    value: ""
+    disabled: false
+  - key: cita_sara_id
+    value: ""
+    disabled: false
+  - key: email_salon_b
+    value: ""
+    disabled: false
+  - key: token_salon_b
+    value: ""
+    disabled: false
+  - key: slug_salon_b
+    value: ""
+    disabled: false
+  - key: salon_b_id
+    value: ""
+    disabled: false

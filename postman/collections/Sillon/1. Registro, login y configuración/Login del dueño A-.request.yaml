@@ -1,0 +1,36 @@
+$kind: http-request
+name: Login del dueño A.
+url: https://devsenior-sillon.onrender.com/api/auth/login
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"email\": \"{{email_salon_a}}\",\r
+
+    \  \"password\": \"PruebaSillon2026!\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Login del dueño A devuelve 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      const respuesta = pm.response.json();
+
+      pm.test("Login devuelve un token válido", function () {
+          pm.expect(respuesta.token).to.be.a("string").and.not.empty;
+      });
+
+      if (pm.response.code === 200 && respuesta.token) {
+          pm.environment.set("token_salon_a", respuesta.token);
+      }
+
+      pm.test("Token guardado en el entorno activo", function () {
+          pm.expect(pm.environment.get("token_salon_a"))
+              .to.eql(respuesta.token);
+      });
+    language: text/javascript
+order: 5000

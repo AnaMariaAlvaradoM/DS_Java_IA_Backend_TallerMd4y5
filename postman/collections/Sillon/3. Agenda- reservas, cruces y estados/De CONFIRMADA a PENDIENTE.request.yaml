@@ -1,0 +1,20 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/citas/{{cita_sara_id}}/estado
+method: PATCH
+body:
+  type: json
+  content: "{\r\n  \"estado\": \"PENDIENTE\"\r\n}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Transición CONFIRMADA a PENDIENTE rechazada: 409\", function ()
+      {\r
+
+      \    pm.response.to.have.status(409);\r
+
+      });"
+    language: text/javascript
+order: 11953

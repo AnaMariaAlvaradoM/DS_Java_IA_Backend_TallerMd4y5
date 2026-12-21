@@ -1,0 +1,40 @@
+$kind: http-request
+name: Configurar horario del salón A.
+url: https://devsenior-sillon.onrender.com/api/salon/configuracion
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \  \"horaApertura\": \"08:00\",\r
+
+    \  \"horaCierre\": \"19:00\",\r
+
+    \  \"abreDomingos\": false,\r
+
+    \  \"intervaloMinutos\": 30\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Configurar horario devuelve 200\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"El intervalo del horario es de 30 minutos\", function () {\r
+
+      \    const respuesta = pm.response.json();\r
+
+      \    pm.expect(respuesta.configuracion.intervaloMinutos).to.eql(30);\r
+
+      });\r\n"
+    language: text/javascript
+order: 9000

@@ -1,0 +1,22 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/servicios
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_b}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Servicios del salón B: 200 OK", function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("El salón B no tiene servicios del salón A", function () {
+          const respuesta = pm.response.json();
+
+          pm.expect(respuesta).to.be.an("array");
+          pm.expect(respuesta).to.be.empty;
+      });
+    language: text/javascript
+order: 4000

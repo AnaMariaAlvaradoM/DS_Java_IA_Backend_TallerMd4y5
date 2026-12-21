@@ -1,0 +1,40 @@
+$kind: http-request
+name: Disponibilidad de Mateo para Corte clásico.
+url: https://devsenior-sillon.onrender.com/api/publico/salones/{{slug_salon_a}}/disponibilidad?servicioId={{servicio_corte_id}}&estilistaId={{estilista_mateo_id}}&fecha={{fecha_agenda}}
+method: GET
+queryParams:
+  servicioId: "{{servicio_corte_id}}"
+  estilistaId: "{{estilista_mateo_id}}"
+  fecha: "{{fecha_agenda}}"
+scripts:
+  - type: beforeRequest
+    code: ""
+    language: text/javascript
+  - type: afterResponse
+    code: "pm.test(\"Disponibilidad de Mateo devuelve 200\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Mateo tiene disponible las 10:00\", function () {\r
+
+      \    const respuesta = pm.response.json();\r
+
+      \r
+
+      \    pm.expect(respuesta.horariosLibres).to.be.an(\"array\");\r
+
+      \r
+
+      \    const horarios = respuesta.horariosLibres.map(h => h.substring(0, 5));\r
+
+      \r
+
+      \    pm.expect(horarios).to.include(\"10:00\");\r
+
+      });"
+    language: text/javascript
+order: 2000

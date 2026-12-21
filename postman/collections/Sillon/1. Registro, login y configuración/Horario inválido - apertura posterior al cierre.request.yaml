@@ -1,0 +1,29 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/salon/configuracion
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \  \"horaApertura\": \"20:00\",\r
+
+    \  \"horaCierre\": \"18:00\",\r
+
+    \  \"abreDomingos\": false,\r
+
+    \  \"intervaloMinutos\": 30\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Horario inválido devuelve 409\", function () {\r
+
+      \    pm.response.to.have.status(409);\r
+
+      });"
+    language: text/javascript
+order: 10000

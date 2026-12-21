@@ -1,0 +1,54 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/citas?fecha=2026-12-21
+method: GET
+queryParams:
+  fecha: 2026-12-21
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_mateo}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Mateo solo ve citas asignadas a él\", function () {\r
+
+      \    const citas = pm.response.json();\r
+
+      \r
+
+      \    pm.expect(citas).to.be.an(\"array\");\r
+
+      \r
+
+      \    const mateoId = Number(\r
+
+      \        pm.collectionVariables.get(\"estilista_mateo_id\")\r
+
+      \    );\r
+
+      \r
+
+      \    pm.expect(citas.length).to.be.greaterThan(0);\r
+
+      \r
+
+      \    citas.forEach(cita => {\r
+
+      \        pm.expect(cita.estilistaId).to.eql(mateoId);\r
+
+      \    });\r
+
+      \r
+
+      \    const valentinaId = Number(\r
+
+      \        pm.collectionVariables.get(\"cita_valentina_id\")\r
+
+      \    );\r
+
+      \r
+
+      \    pm.expect(citas.some(c => c.id === valentinaId)).to.be.true;\r
+
+      });"
+    language: text/javascript
+order: 12177

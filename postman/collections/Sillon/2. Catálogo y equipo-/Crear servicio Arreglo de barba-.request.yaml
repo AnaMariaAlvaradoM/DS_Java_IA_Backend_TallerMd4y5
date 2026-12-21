@@ -1,0 +1,66 @@
+$kind: http-request
+name: Crear servicio Arreglo de barba.
+url: https://devsenior-sillon.onrender.com/api/servicios
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"nombre\": \"Arreglo de barba\",\r
+
+    \  \"descripcion\": \"Perfilado y arreglo de barba\",\r
+
+    \  \"duracionMinutos\": 30,\r
+
+    \  \"precio\": 20000,\r
+
+    \  \"activo\": true\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Arreglo de barba devuelve 201\", function () {\r
+
+      \    pm.response.to.have.status(201);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Arreglo de barba tiene los datos correctos\", function () {\r
+
+      \    const respuesta = pm.response.json();\r
+
+      \r
+
+      \    pm.expect(respuesta.id).to.be.a(\"number\");\r
+
+      \    pm.expect(respuesta.nombre).to.eql(\"Arreglo de barba\");\r
+
+      \    pm.expect(respuesta.duracionMinutos).to.eql(30);\r
+
+      \    pm.expect(respuesta.precio).to.eql(20000);\r
+
+      });\r
+
+      \r
+
+      if (pm.response.code === 201) {\r
+
+      \    const respuesta = pm.response.json();\r
+
+      \r
+
+      \    if (respuesta.id) {\r
+
+      \        pm.collectionVariables.set(\"servicio_barba_id\", respuesta.id);\r
+
+      \    }\r
+
+      }"
+    language: text/javascript
+order: 2000
