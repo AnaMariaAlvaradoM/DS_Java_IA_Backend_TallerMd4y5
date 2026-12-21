@@ -1,0 +1,11 @@
+$kind: http-request
+url: http://localhost:8080/citas
+method: GET
+body:
+  type: json
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_00ze}}"
+order: 3000

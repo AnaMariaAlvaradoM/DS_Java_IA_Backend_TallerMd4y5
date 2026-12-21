@@ -1,0 +1,8 @@
+$kind: http-request
+url: http://localhost:8080/api/pagos/suscripcion
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_143w}}"
+order: 16000

@@ -1,0 +1,29 @@
+$kind: http-request
+url: http://localhost:8080/citas/salon
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"salonId\": 4,\r
+
+    \  \"clienteTelefono\": \"3002223344\",\r
+
+    \  \"clienteNombre\": \"Andres\",\r
+
+    \  \"clienteApellido\": \"Gomez\",\r
+
+    \  \"estilistaId\": 3,\r
+
+    \  \"servicioIds\": [1],\r
+
+    \  \"fecha\": \"2026-12-05\",\r
+
+    \  \"horaInicio\": \"10:30\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_01m0}}"
+order: 5000

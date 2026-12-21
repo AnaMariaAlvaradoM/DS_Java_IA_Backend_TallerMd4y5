@@ -1,0 +1,17 @@
+$kind: http-request
+url: http://localhost:8080/auth/login
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"email\": \"felipe@gmail.com\",\r
+
+    \  \"password\": \"12345678\"\r
+
+    }\r\n"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_01m0}}"
+order: 2000

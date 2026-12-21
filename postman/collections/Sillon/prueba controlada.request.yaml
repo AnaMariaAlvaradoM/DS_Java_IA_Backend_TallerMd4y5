@@ -1,0 +1,8 @@
+$kind: http-request
+url: http://localhost:8080/api/citas/1/recordatorio
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0bj6}}"
+order: 18000

@@ -1,0 +1,10 @@
+$kind: http-request
+name: http://localhost:8080/usuarios
+description: primer login
+url: http://localhost:8080/usuarios
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_01m0}}"
+order: 11000

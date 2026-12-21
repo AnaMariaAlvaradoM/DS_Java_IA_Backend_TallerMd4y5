@@ -1,0 +1,24 @@
+$kind: http-request
+description: primer estilista
+url: http://localhost:8080/usuarios
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"nombre\": \"Mateo\",\r
+
+    \  \"email\": \"mateo@gmail.com\",\r
+
+    \  \"password\": \"12345678\",\r
+
+    \  \"rol\": \"ESTILISTA\",\r
+
+    \  \"servicioIds\": [1]\r
+
+    }\r\n"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_01m0}}"
+order: 12000

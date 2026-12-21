@@ -1,0 +1,47 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/auth/login
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"email\": \"{{email_dueno}}\",\r
+
+    \  \"password\": \"{{password_dueno}}\"\r
+
+    }"
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Login correcto - HTTP 200\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      if (pm.response.code === 200) {\r
+
+      \    const respuesta = pm.response.json();\r
+
+      \r
+
+      \    pm.test(\"La respuesta contiene un JWT\", function () {\r
+
+      \        pm.expect(respuesta.token).to.be.a(\"string\").and.not.empty;\r
+
+      \    });\r
+
+      \r
+
+      \    if (respuesta.token) {\r
+
+      \        pm.environment.set(\"token\", respuesta.token);\r
+
+      \    }\r
+
+      }"
+    language: text/javascript
+order: 1000

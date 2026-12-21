@@ -1,0 +1,23 @@
+$kind: http-request
+url: http://localhost:8080/api/servicios
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"nombre\": \"Arreglo de barba\",\r
+
+    \  \"descripcion\": \"Barba\",\r
+
+    \  \"salonId\": 4,\r
+
+    \  \"precio\": 20000,\r
+
+    \  \"duracionMinutos\": 30\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_01m0}}"
+order: 4000

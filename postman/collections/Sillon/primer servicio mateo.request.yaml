@@ -1,0 +1,24 @@
+$kind: http-request
+description: primer servicio
+url: http://localhost:8080/api/servicios
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"nombre\": \"Corte clásico\",\r
+
+    \  \"descripcion\": \"Corte tradicional\",\r
+
+    \  \"salonId\": 4,\r
+
+    \  \"precio\": 35000,\r
+
+    \  \"duracionMinutos\": 45\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_01m0}}"
+order: 13000
