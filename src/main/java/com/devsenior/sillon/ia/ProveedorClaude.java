@@ -103,8 +103,12 @@ public class ProveedorClaude implements ProveedorIa {
             throw new IllegalStateException("Respuesta sin bloques de texto válidos del proveedor " + nombre());
         }
 
-        int tokensEntrada = respuesta.usage() != null ? respuesta.usage().inputTokens() : 0;
-        int tokensSalida = respuesta.usage() != null ? respuesta.usage().outputTokens() : 0;
+        int tokensEntrada = respuesta.usage() != null && respuesta.usage().inputTokens() != null
+                ? respuesta.usage().inputTokens()
+                : 0;
+        int tokensSalida = respuesta.usage() != null && respuesta.usage().outputTokens() != null
+                ? respuesta.usage().outputTokens()
+                : 0;
         BigDecimal costoUsd = config.calcularCosto(tokensEntrada, tokensSalida);
 
         FacturaIa factura = new FacturaIa(
@@ -170,8 +174,8 @@ public class ProveedorClaude implements ProveedorIa {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record UsoClaude(
-            @JsonProperty("input_tokens") int inputTokens,
-            @JsonProperty("output_tokens") int outputTokens
+            @JsonProperty("input_tokens") Integer inputTokens,
+            @JsonProperty("output_tokens") Integer outputTokens
     ) {
     }
 }

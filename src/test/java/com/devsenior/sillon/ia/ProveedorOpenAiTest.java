@@ -131,6 +131,42 @@ class ProveedorOpenAiTest {
     }
 
     @Test
+    void deserializaRespuestaDeIaSimuladaSinModelNiTotalTokens() {
+        properties.getOpenai().setLlave("sin-configurar");
+
+        String jsonSimulada = """
+                {
+                  "id": "simulada",
+                  "object": "chat.completion",
+                  "choices": [
+                    {
+                      "index": 0,
+                      "message": {
+                        "role": "assistant",
+                        "content": "{\\"respuesta\\": \\"El corte clásico cuesta $35.000.\\", \\"escalar\\": false}"
+                      },
+                      "finish_reason": "stop"
+                    }
+                  ],
+                  "usage": {
+                    "prompt_tokens": 90,
+                    "completion_tokens": 18
+                  }
+                }
+                """;
+
+        mockServer.expect(requestTo("http://localhost:9999/simulador/v1/chat/completions"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess(jsonSimulada, MediaType.APPLICATION_JSON));
+
+        RespuestaIa respuesta = proveedor.generar("Sistema", "Usuario", 512);
+
+        mockServer.verify();
+        assertEquals(90, respuesta.factura().tokensEntrada());
+        assertEquals(18, respuesta.factura().tokensSalida());
+    }
+
+    @Test
     void propagaErrorHttpParaActivarFallback() {
         mockServer.expect(requestTo("http://localhost:9999/simulador/v1/chat/completions"))
                 .andExpect(method(HttpMethod.POST))

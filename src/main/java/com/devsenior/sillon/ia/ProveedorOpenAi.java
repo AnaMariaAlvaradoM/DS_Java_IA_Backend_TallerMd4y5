@@ -99,8 +99,12 @@ public class ProveedorOpenAi implements ProveedorIa {
             throw new IllegalStateException("Respuesta sin contenido textual del proveedor " + nombre());
         }
 
-        int tokensEntrada = respuesta.usage() != null ? respuesta.usage().promptTokens() : 0;
-        int tokensSalida = respuesta.usage() != null ? respuesta.usage().completionTokens() : 0;
+        int tokensEntrada = respuesta.usage() != null && respuesta.usage().promptTokens() != null
+                ? respuesta.usage().promptTokens()
+                : 0;
+        int tokensSalida = respuesta.usage() != null && respuesta.usage().completionTokens() != null
+                ? respuesta.usage().completionTokens()
+                : 0;
         BigDecimal costoUsd = config.calcularCosto(tokensEntrada, tokensSalida);
 
         FacturaIa factura = new FacturaIa(
@@ -151,7 +155,7 @@ public class ProveedorOpenAi implements ProveedorIa {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record EleccionOpenAi(
-            int index,
+            Integer index,
             MensajeOpenAi message,
             @JsonProperty("finish_reason") String finishReason
     ) {
@@ -159,9 +163,9 @@ public class ProveedorOpenAi implements ProveedorIa {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record UsoOpenAi(
-            @JsonProperty("prompt_tokens") int promptTokens,
-            @JsonProperty("completion_tokens") int completionTokens,
-            @JsonProperty("total_tokens") int totalTokens
+            @JsonProperty("prompt_tokens") Integer promptTokens,
+            @JsonProperty("completion_tokens") Integer completionTokens,
+            @JsonProperty("total_tokens") Integer totalTokens
     ) {
     }
 }

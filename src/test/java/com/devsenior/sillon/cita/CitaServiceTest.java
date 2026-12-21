@@ -246,6 +246,7 @@ class CitaServiceTest {
         Cliente cliente = crearCliente(30L, "Luis", "3001112233", salon);
 
         Cita cita = crearCita(100L, EstadoCita.CONFIRMADA, salon, cliente, estilista, servicio);
+        cita.setFechaCreacion(LocalDateTime.of(2026, 12, 1, 8, 0));
         cita.setFechaActualizacion(LocalDateTime.of(2026, 12, 1, 8, 0));
         when(citaRepository.findByIdAndSalonId(100L, 1L)).thenReturn(Optional.of(cita));
         when(citaRepository.saveAndFlush(any(Cita.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -256,6 +257,26 @@ class CitaServiceTest {
 
         assertEquals(EstadoCita.COMPLETADA, respuesta.estado());
         assertEquals(LocalDateTime.of(2026, 12, 2, 10, 0), respuesta.fechaActualizacion());
+        verify(citaRepository).saveAndFlush(cita);
+    }
+
+    @Test
+    void aseguraFechaActualizacionPosteriorCuandoSeConfirmaEnElMismoSegundoDeCreacion() {
+        Salon salon = crearSalon(1L);
+        Servicio servicio = crearServicio(10L, "Corte", 30, 30000, true, salon);
+        Usuario estilista = crearEstilista(20L, "Ana", true, salon, Set.of(servicio));
+        Cliente cliente = crearCliente(30L, "Luis", "3001112233", salon);
+
+        Cita cita = crearCita(100L, EstadoCita.PENDIENTE, salon, cliente, estilista, servicio);
+        when(citaRepository.findByIdAndSalonId(100L, 1L)).thenReturn(Optional.of(cita));
+        when(citaRepository.saveAndFlush(any(Cita.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UsuarioPrincipal duenoPrincipal = crearPrincipal(1L, 1L, Rol.DUENO);
+
+        CitaResponse respuesta = citaService.cambiarEstado(duenoPrincipal, 100L, EstadoCita.CONFIRMADA);
+
+        assertEquals(EstadoCita.CONFIRMADA, respuesta.estado());
+        assertEquals(LocalDateTime.of(2026, 12, 2, 10, 0, 1), respuesta.fechaActualizacion());
         verify(citaRepository).saveAndFlush(cita);
     }
 

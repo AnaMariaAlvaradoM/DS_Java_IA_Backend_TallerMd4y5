@@ -193,7 +193,11 @@ public class CitaService {
         }
 
         cita.setEstado(nuevoEstado);
-        cita.setFechaActualizacion(LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS));
+        LocalDateTime ahora = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
+        LocalDateTime fechaActualizacion = cita.getFechaCreacion() != null && !ahora.isAfter(cita.getFechaCreacion())
+                ? cita.getFechaCreacion().plusSeconds(1)
+                : ahora;
+        cita.setFechaActualizacion(fechaActualizacion);
         Cita actualizada = citaRepository.saveAndFlush(cita);
         return citaMapper.aRespuesta(actualizada);
     }
