@@ -3,6 +3,8 @@
 Sillón es una API REST multi-inquilino para gestionar salones de belleza y barberías: centraliza catálogo, equipo, agenda sin cruces, reservas en línea, suscripciones con Stripe y atención automatizada con IA.  
 Cada salón opera de forma aislada bajo su propio espacio, con zona horaria `America/Bogota`, control de créditos de IA y webhooks idempotentes.
 
+
+
 ---
 
 ## 🌐 Producción y Documentación (Swagger)
