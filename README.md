@@ -73,11 +73,9 @@ Una vez arriba, Swagger estará disponible en `http://localhost:8080/swagger-ui.
 
 ## 🧪 Cómo verificarlo (Postman y Stripe)
 
-> **Nota:** Sección lista para completar en cuanto se agregue la colección en `postman/`.
-
-- **Colección:** `<!-- TODO: ruta del archivo .postman_collection.json -->`
-- **Entornos:** `<!-- TODO: nombres de entornos (ej. local y produccion) -->`
-- **Carpetas a ejecutar:** `<!-- TODO: orden de carpetas a correr en Collection Runner -->`
+- **Colección:** `postman/sillon-api.postman_collection.json`
+- **Entornos:** `Sillón - Local` (`postman/sillon-local.postman_environment.json`) y `Sillón - Producción` (`postman/sillon-produccion.postman_environment.json`)
+- **Carpetas a ejecutar (Collection Runner):** `01 - Autenticación` → `02 - Mi Salón` → `03 - Servicios` → `04 - Estilistas` → `05 - Público (Catálogo, Disponibilidad, Reserva y Chat)` → `06 - Agenda y Clientes` → `07 - Solicitudes de Contacto` → `08 - Pagos (Stripe)` *(y `09 - Administración` si tienes credenciales `ADMIN` configuradas en el entorno)*
 - **Tarjeta de prueba (Stripe Sandbox):** `4242 4242 4242 4242` · cualquier fecha futura (ej. `12/30`) · cualquier CVC de 3 dígitos (ej. `123`).
 
 ---

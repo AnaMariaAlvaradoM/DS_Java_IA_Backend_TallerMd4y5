@@ -1,0 +1,1010 @@
+{
+  "info": {
+    "name": "Sillón API · SaaS Multi-tenant",
+    "description": "Colección completa para probar todos los endpoints de Sillón (Público, Auth, Salón, Servicios, Estilistas, Clientes, Agenda/Citas, Chatbot/Solicitudes, Pagos Stripe y Admin).\n\nDiseñada para ejecutarse tanto de forma individual como secuencial con Collection Runner o Newman.\n- Selecciona el entorno `Sillón - Local` o `Sillón - Producción` antes de ejecutar.\n- Los scripts de prueba encadenan automáticamente tokens (`tokenDueno`, `tokenEstilista`) e IDs (`salonSlug`, `servicioId`, `estilistaId`, `citaPublicaId`, `citaSalonId`, `solicitudId`).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "registroSalonNombre", "value": "Salon Demo" },
+    { "key": "registroEmail", "value": "dueno.demo@sillon.test" },
+    { "key": "registroPassword", "value": "ClaveSegura123" },
+    { "key": "estilistaEmail", "value": "estilista.demo@sillon.test" },
+    { "key": "estilistaPassword", "value": "Estilista123" },
+    { "key": "fechaCita", "value": "2026-12-23" },
+    { "key": "slotReservaPublica", "value": "09:00:00" },
+    { "key": "slotCitaSalon", "value": "11:00:00" }
+  ],
+  "item": [
+    {
+      "name": "01 - Autenticación",
+      "description": "Registro de salón + dueño e inicio de sesión para obtener tokens JWT.",
+      "item": [
+        {
+          "name": "Registrar salón y dueño",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ts = Date.now();",
+                  "pm.collectionVariables.set('registroSalonNombre', `Salon Prueba ${ts}`);",
+                  "pm.collectionVariables.set('registroEmail', `dueno.${ts}@sillon.test`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Registro exitoso (201 Created)', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (body.token) {",
+                  "    pm.environment.set('tokenDueno', body.token);",
+                  "}",
+                  "if (body.salonSlug) {",
+                  "    pm.environment.set('salonSlug', body.salonSlug);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"salonNombre\": \"{{registroSalonNombre}}\",\n  \"ciudad\": \"Bogotá\",\n  \"direccion\": \"Calle 85 # 12-34\",\n  \"telefono\": \"+573001234567\",\n  \"nombre\": \"Camila Rojas\",\n  \"email\": \"{{registroEmail}}\",\n  \"password\": \"{{registroPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/registro",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "registro"]
+            }
+          }
+        },
+        {
+          "name": "Login dueño",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login exitoso (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (body.token) {",
+                  "    pm.environment.set('tokenDueno', body.token);",
+                  "}",
+                  "if (body.salonSlug) {",
+                  "    pm.environment.set('salonSlug', body.salonSlug);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{registroEmail}}\",\n  \"password\": \"{{registroPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login admin (manual)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const body = pm.response.json();",
+                  "    if (body.token) {",
+                  "        pm.environment.set('tokenAdmin', body.token);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Inicia sesión con un usuario de rol ADMIN configurado previamente en el entorno."
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Mi Salón",
+      "description": "Consulta y configuración del salón autenticado (rol DUENO).",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          { "key": "token", "value": "{{tokenDueno}}", "type": "string" }
+        ]
+      },
+      "item": [
+        {
+          "name": "Obtener mi salón",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Consulta de salón exitosa (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/salon",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "salon"]
+            }
+          }
+        },
+        {
+          "name": "Actualizar configuración de horario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Configuración actualizada (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horaApertura\": \"08:00:00\",\n  \"horaCierre\": \"19:00:00\",\n  \"abreDomingos\": false,\n  \"intervaloMinutos\": 30\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/salon/configuracion",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "salon", "configuracion"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Servicios",
+      "description": "Gestión del catálogo de servicios del salón.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          { "key": "token", "value": "{{tokenDueno}}", "type": "string" }
+        ]
+      },
+      "item": [
+        {
+          "name": "Crear servicio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Servicio creado (201 Created)', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (body.id) {",
+                  "    pm.environment.set('servicioId', body.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Corte y cepillado\",\n  \"descripcion\": \"Corte personalizado con lavado y cepillado profesional\",\n  \"duracionMinutos\": 45,\n  \"precio\": 55000,\n  \"activo\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/servicios",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "servicios"]
+            }
+          }
+        },
+        {
+          "name": "Listar servicios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Listado de servicios (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/servicios",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "servicios"]
+            }
+          }
+        },
+        {
+          "name": "Actualizar servicio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Servicio actualizado (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Corte y cepillado premium\",\n  \"descripcion\": \"Corte personalizado con lavado, hidratación y cepillado\",\n  \"duracionMinutos\": 60,\n  \"precio\": 65000,\n  \"activo\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/servicios/{{servicioId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "servicios", "{{servicioId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Estilistas",
+      "description": "Gestión del equipo de estilistas (límite de 2 en plan GRATIS).",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          { "key": "token", "value": "{{tokenDueno}}", "type": "string" }
+        ]
+      },
+      "item": [
+        {
+          "name": "Crear estilista",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ts = Date.now();",
+                  "pm.collectionVariables.set('estilistaEmail', `estilista.${ts}@sillon.test`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estilista creado (201 Created)', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (body.id) {",
+                  "    pm.environment.set('estilistaId', body.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Mateo Vargas\",\n  \"email\": \"{{estilistaEmail}}\",\n  \"password\": \"{{estilistaPassword}}\",\n  \"servicioIds\": [{{servicioId}}]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/estilistas",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "estilistas"]
+            }
+          }
+        },
+        {
+          "name": "Listar estilistas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Listado de estilistas (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/estilistas",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "estilistas"]
+            }
+          }
+        },
+        {
+          "name": "Login estilista (para pruebas de rol)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login de estilista exitoso (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (body.token) {",
+                  "    pm.environment.set('tokenEstilista', body.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{estilistaEmail}}\",\n  \"password\": \"{{estilistaPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Público (Catálogo, Disponibilidad, Reserva y Chat)",
+      "description": "Endpoints públicos por slug del salón, sin autenticación.",
+      "auth": { "type": "noauth" },
+      "item": [
+        {
+          "name": "Obtener catálogo público del salón",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Catálogo público obtenido (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/publico/salones/{{salonSlug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "publico", "salones", "{{salonSlug}}"]
+            }
+          }
+        },
+        {
+          "name": "Consultar disponibilidad",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Calcula mañana (o pasado mañana si mañana es domingo) en YYYY-MM-DD",
+                  "const fecha = new Date();",
+                  "fecha.setDate(fecha.getDate() + 1);",
+                  "if (fecha.getDay() === 0) {",
+                  "    fecha.setDate(fecha.getDate() + 1);",
+                  "}",
+                  "const yyyy = fecha.getFullYear();",
+                  "const mm = String(fecha.getMonth() + 1).padStart(2, '0');",
+                  "const dd = String(fecha.getDate()).padStart(2, '0');",
+                  "pm.collectionVariables.set('fechaCita', `${yyyy}-${mm}-${dd}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Disponibilidad calculada (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (Array.isArray(body.horariosLibres) && body.horariosLibres.length >= 2) {",
+                  "    pm.collectionVariables.set('slotReservaPublica', body.horariosLibres[0]);",
+                  "    pm.collectionVariables.set('slotCitaSalon', body.horariosLibres[Math.min(2, body.horariosLibres.length - 1)]);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/publico/salones/{{salonSlug}}/disponibilidad?servicioId={{servicioId}}&estilistaId={{estilistaId}}&fecha={{fechaCita}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "publico", "salones", "{{salonSlug}}", "disponibilidad"],
+              "query": [
+                { "key": "servicioId", "value": "{{servicioId}}" },
+                { "key": "estilistaId", "value": "{{estilistaId}}" },
+                { "key": "fecha", "value": "{{fechaCita}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reservar cita en línea",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reserva en línea creada (201 Created)', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (body.id) {",
+                  "    pm.environment.set('citaPublicaId', body.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNombre\": \"Laura Gómez\",\n  \"clienteTelefono\": \"+573109876543\",\n  \"servicioId\": {{servicioId}},\n  \"estilistaId\": {{estilistaId}},\n  \"inicio\": \"{{fechaCita}}T{{slotReservaPublica}}\",\n  \"nota\": \"Reserva de prueba desde Postman\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/publico/salones/{{salonSlug}}/reservas",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "publico", "salones", "{{salonSlug}}", "reservas"]
+            }
+          }
+        },
+        {
+          "name": "Conversar con chatbot (consulta de catálogo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Chatbot respondió (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNombre\": \"Laura Gómez\",\n  \"clienteContacto\": \"+573109876543\",\n  \"historial\": [\n    {\n      \"rol\": \"CLIENTE\",\n      \"texto\": \"Hola, ¿qué servicios tienen disponibles y cuánto vale el corte?\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/publico/salones/{{salonSlug}}/chat",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "publico", "salones", "{{salonSlug}}", "chat"]
+            }
+          }
+        },
+        {
+          "name": "Conversar con chatbot (escalamiento por cita)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Chatbot respondió con escalamiento (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNombre\": \"Andrés Mejía\",\n  \"clienteContacto\": \"+573154443322\",\n  \"historial\": [\n    {\n      \"rol\": \"CLIENTE\",\n      \"texto\": \"Quiero cancelar o reprogramar mi cita de mañana, por favor.\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/publico/salones/{{salonSlug}}/chat",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "publico", "salones", "{{salonSlug}}", "chat"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Agenda y Clientes",
+      "description": "Gestión de citas y consulta de clientes del salón.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          { "key": "token", "value": "{{tokenDueno}}", "type": "string" }
+        ]
+      },
+      "item": [
+        {
+          "name": "Listar clientes del salón",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Clientes listados (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/clientes",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "clientes"]
+            }
+          }
+        },
+        {
+          "name": "Crear cita desde el salón (CONFIRMADA)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cita de salón creada (201 Created)', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (body.id) {",
+                  "    pm.environment.set('citaSalonId', body.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNombre\": \"Sofía Martínez\",\n  \"clienteTelefono\": \"+573205556677\",\n  \"servicioId\": {{servicioId}},\n  \"estilistaId\": {{estilistaId}},\n  \"inicio\": \"{{fechaCita}}T{{slotCitaSalon}}\",\n  \"nota\": \"Agendada directamente en recepción\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/citas",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "citas"]
+            }
+          }
+        },
+        {
+          "name": "Listar citas del día",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Citas listadas (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/citas?fecha={{fechaCita}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "citas"],
+              "query": [
+                { "key": "fecha", "value": "{{fechaCita}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Confirmar cita en línea (Dueño)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado cambiado a CONFIRMADA (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"CONFIRMADA\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/{{citaPublicaId}}/estado",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "citas", "{{citaPublicaId}}", "estado"]
+            }
+          }
+        },
+        {
+          "name": "Completar cita propia (Estilista)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado cambiado a COMPLETADA por estilista (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{tokenEstilista}}", "type": "string" }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"COMPLETADA\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/citas/{{citaSalonId}}/estado",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "citas", "{{citaSalonId}}", "estado"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Solicitudes de Contacto",
+      "description": "Revisión y atención de solicitudes escaladas por el chatbot.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          { "key": "token", "value": "{{tokenDueno}}", "type": "string" }
+        ]
+      },
+      "item": [
+        {
+          "name": "Listar solicitudes de contacto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Solicitudes listadas (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "if (Array.isArray(body) && body.length > 0 && body[0].id) {",
+                  "    pm.environment.set('solicitudId', body[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/solicitudes",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "solicitudes"]
+            }
+          }
+        },
+        {
+          "name": "Marcar solicitud como atendida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Solicitud marcada como atendida (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/solicitudes/{{solicitudId}}/atendida",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "solicitudes", "{{solicitudId}}", "atendida"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Pagos (Stripe)",
+      "description": "Creación de sesiones de Stripe Checkout y verificación de retorno/webhook.",
+      "item": [
+        {
+          "name": "Iniciar suscripción plan PRO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sesión de Checkout PRO creada (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{tokenDueno}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pagos/suscripcion",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "pagos", "suscripcion"]
+            }
+          }
+        },
+        {
+          "name": "Comprar paquete de créditos IA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sesión de Checkout de créditos creada (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{tokenDueno}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pagos/creditos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "pagos", "creditos"]
+            }
+          }
+        },
+        {
+          "name": "Resultado de pago (retorno Checkout)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Endpoint de retorno responde (200 OK)', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pagos/resultado?estado=exito",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "pagos", "resultado"],
+              "query": [
+                { "key": "estado", "value": "exito" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Webhook Stripe (prueba firma inválida → 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rechaza webhook sin firma válida (400 Bad Request)', () => {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Stripe-Signature", "value": "t=0,v1=firma_invalida" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"evt_test_invalido\",\n  \"type\": \"checkout.session.completed\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/pagos/webhook",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "pagos", "webhook"]
+            },
+            "description": "Para probar un webhook válido con firma real de Stripe, usa Stripe CLI: `stripe listen --forward-to localhost:8080/api/pagos/webhook`."
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - Administración",
+      "description": "Operaciones globales de plataforma (requiere rol ADMIN).",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          { "key": "token", "value": "{{tokenAdmin}}", "type": "string" }
+        ]
+      },
+      "item": [
+        {
+          "name": "Listar todos los salones",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/salones",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "salones"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
