@@ -22,37 +22,47 @@ public class SalonController {
     private final SalonService salonService;
 
     @Operation(summary = "Crear salón")
-    @PreAuthorize("hasAnyRole('OWNER', 'RECEPCIONISTA')")
+    @PreAuthorize("hasAnyRole('DUENO', 'OWNER', 'RECEPCIONISTA')")
     @PostMapping
-    public ResponseEntity<SalonResponse> create(@Valid @RequestBody SalonRequest request) {
+    public ResponseEntity<SalonResponse> create(
+            @Valid @RequestBody SalonRequest request) {
+
         return ResponseEntity.ok(salonService.createSalon(request));
     }
 
     @Operation(summary = "Listar salones")
-    @PreAuthorize("hasAnyRole('OWNER', 'RECEPCIONISTA')")
+    @PreAuthorize("hasAnyRole('DUENO', 'OWNER', 'RECEPCIONISTA')")
     @GetMapping
     public ResponseEntity<List<SalonResponse>> getAll() {
+
         return ResponseEntity.ok(salonService.getAllSalones());
     }
 
     @Operation(summary = "Obtener salón")
-    @PreAuthorize("hasAnyRole('OWNER', 'RECEPCIONISTA')")
+    @PreAuthorize("hasAnyRole('DUENO', 'OWNER', 'RECEPCIONISTA')")
     @GetMapping("/{id}")
-    public ResponseEntity<SalonResponse> getById(@PathVariable Long id) {
+    public ResponseEntity<SalonResponse> getById(
+            @PathVariable Long id) {
+
         return ResponseEntity.ok(salonService.getSalonById(id));
     }
 
     @Operation(summary = "Actualizar salón")
-    @PreAuthorize("hasAnyRole('OWNER', 'RECEPCIONISTA')")
+    @PreAuthorize("hasAnyRole('DUENO', 'OWNER', 'RECEPCIONISTA')")
     @PutMapping("/{id}")
-    public ResponseEntity<SalonResponse> update(@PathVariable Long id, @Valid @RequestBody SalonRequest request) {
+    public ResponseEntity<SalonResponse> update(
+            @PathVariable Long id,
+            @Valid @RequestBody SalonRequest request) {
+
         return ResponseEntity.ok(salonService.updateSalon(id, request));
     }
 
     @Operation(summary = "Eliminar salón")
-    @PreAuthorize("hasRole('OWNER')")
+    @PreAuthorize("hasAnyRole('DUENO', 'OWNER')")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    public ResponseEntity<Void> delete(
+            @PathVariable Long id) {
+
         salonService.deleteSalon(id);
         return ResponseEntity.noContent().build();
     }
