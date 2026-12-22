@@ -1,6 +1,7 @@
 package com.salonia.security;
 
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -29,36 +30,105 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+
         http
                 .csrf(AbstractHttpConfigurer::disable)
+
                 .authorizeHttpRequests(auth -> auth
+
+                        // AUTENTICACIÓN PÚBLICA
                         .requestMatchers("/api/auth/**").permitAll()
+
+                        // ENDPOINTS PÚBLICOS
                         .requestMatchers("/api/public/**").permitAll()
+
+                        // WEBHOOK STRIPE
                         .requestMatchers("/api/pagos/webhook").permitAll()
-                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/servicios/**").permitAll()
-                        .requestMatchers("/api/salones/**").hasAnyRole("OWNER", "RECEPCIONISTA")
-                        .requestMatchers("/api/clientes/**").hasAnyRole("OWNER", "RECEPCIONISTA", "STYLIST")
-                        .requestMatchers("/api/estilistas/**").hasAnyRole("OWNER", "RECEPCIONISTA", "STYLIST")
-                        .requestMatchers("/api/citas/**").hasAnyRole("OWNER", "RECEPCIONISTA", "STYLIST", "CLIENTE")
-                        .anyRequest().authenticated())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
+                        // SWAGGER
+                        .requestMatchers(
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/v3/api-docs/**"
+                        ).permitAll()
+
+                        // CONSULTA PÚBLICA DE SERVICIOS
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/servicios/**"
+                        ).permitAll()
+
+                        // GESTIÓN DE SALONES
+                        .requestMatchers("/api/salones/**")
+                        .hasAnyRole("DUENO", "OWNER", "RECEPCIONISTA")
+
+                        // GESTIÓN DE CLIENTES
+                        .requestMatchers("/api/clientes/**")
+                        .hasAnyRole(
+                                "DUENO",
+                                "OWNER",
+                                "RECEPCIONISTA",
+                                "ESTILISTA",
+                                "STYLIST"
+                        )
+
+                        // GESTIÓN DE ESTILISTAS
+                        .requestMatchers("/api/estilistas/**")
+                        .hasAnyRole(
+                                "DUENO",
+                                "OWNER",
+                                "RECEPCIONISTA",
+                                "ESTILISTA",
+                                "STYLIST"
+                        )
+
+                        // GESTIÓN DE CITAS
+                        .requestMatchers("/api/citas/**")
+                        .hasAnyRole(
+                                "DUENO",
+                                "OWNER",
+                                "RECEPCIONISTA",
+                                "ESTILISTA",
+                                "STYLIST",
+                                "CLIENTE"
+                        )
+
+                        // RESTO DE ENDPOINTS
+                        .anyRequest().authenticated()
+                )
+
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(
+                                SessionCreationPolicy.STATELESS
+                        )
+                )
+
                 .authenticationProvider(authenticationProvider())
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+
+                .addFilterBefore(
+                        jwtAuthenticationFilter,
+                        UsernamePasswordAuthenticationFilter.class
+                );
 
         return http.build();
     }
 
     @Bean
     public AuthenticationProvider authenticationProvider() {
+
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
+
         provider.setUserDetailsService(customUserDetailsService);
         provider.setPasswordEncoder(passwordEncoder());
+
         return provider;
     }
 
     @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
+    public AuthenticationManager authenticationManager(
+            AuthenticationConfiguration config
+    ) throws Exception {
+
         return config.getAuthenticationManager();
     }
 
