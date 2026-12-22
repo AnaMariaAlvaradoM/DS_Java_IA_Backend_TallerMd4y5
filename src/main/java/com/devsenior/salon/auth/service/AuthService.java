@@ -70,28 +70,30 @@ public class AuthService {
 
         Salon salon = new Salon();
 
-        salon.setNombre(
-                request.getNombreSalon().trim());
+        String nombreSalon = request.getNombreSalon().trim();
 
-        salon.setSlug(
-                generarSlugUnico(
-                        request.getNombreSalon()));
+        salon.setNombre(nombreSalon);
 
-        salon.setCiudad(
-                request.getCiudad().trim());
+        salon.setSlug(generarSlugUnico(nombreSalon));
 
-        salon.setDireccion(
-                request.getDireccion().trim());
+        salon.setCiudad(request.getCiudad().trim());
+
+        salon.setDireccion(request.getDireccion().trim());
+
+        if (request.getTelefono() != null) {
+            salon.setTelefono(request.getTelefono().trim());
+        }
 
         salon = salonRepository.save(salon);
 
         Usuario usuario = new Usuario();
 
-        usuario.setNombre(
-                request.getNombreDueno().trim());
+        usuario.setNombre(request.getNombreDueno().trim());
+
+        String apellido = request.getApellidoDueno();
 
         usuario.setApellido(
-                request.getApellidoDueno().trim());
+                apellido == null ? "" : apellido.trim());
 
         usuario.setEmail(email);
 
@@ -111,9 +113,7 @@ public class AuthService {
     public TokenResponse login(LoginRequest request) {
 
         try {
-
-            String email =
-                    normalizarEmail(request.getEmail());
+            String email = normalizarEmail(request.getEmail());
 
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(
@@ -142,14 +142,10 @@ public class AuthService {
         Salon salon = usuario.getSalon();
 
         Long salonId =
-                salon != null
-                        ? salon.getId()
-                        : null;
+                salon != null ? salon.getId() : null;
 
         String salonSlug =
-                salon != null
-                        ? salon.getSlug()
-                        : null;
+                salon != null ? salon.getSlug() : null;
 
         String nombre = usuario.getNombre();
 
@@ -175,14 +171,12 @@ public class AuthService {
 
         return email == null
                 ? ""
-                : email.trim()
-                .toLowerCase(Locale.ROOT);
+                : email.trim().toLowerCase(Locale.ROOT);
     }
 
     private String generarSlugUnico(String nombreSalon) {
 
-        String base =
-                Salon.generarSlugBase(nombreSalon);
+        String base = Salon.generarSlugBase(nombreSalon);
 
         String slug = base;
         int contador = 2;

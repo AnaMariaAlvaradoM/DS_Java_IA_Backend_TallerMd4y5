@@ -1,5 +1,8 @@
 package com.devsenior.salon.auth.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -8,6 +11,8 @@ public class RegistroRequest {
 
     @NotBlank
     @Size(max = 100)
+    @JsonProperty("salonNombre")
+    @JsonAlias("nombreSalon")
     private String nombreSalon;
 
     @NotBlank
@@ -19,9 +24,15 @@ public class RegistroRequest {
     private String direccion;
 
     @NotBlank
-    private String nombreDueno;
+    @Size(max = 30)
+    private String telefono;
 
     @NotBlank
+    @Size(max = 100)
+    @JsonProperty("nombre")
+    @JsonAlias("nombreDueno")
+    private String nombreDueno;
+
     private String apellidoDueno;
 
     @NotBlank
@@ -29,7 +40,7 @@ public class RegistroRequest {
     private String email;
 
     @NotBlank
-    @Size(min = 8)
+    @Size(min = 8, max = 72)
     private String password;
 
     public RegistroRequest() {
@@ -57,6 +68,14 @@ public class RegistroRequest {
 
     public void setDireccion(String direccion) {
         this.direccion = direccion;
+    }
+
+    public String getTelefono() {
+        return telefono;
+    }
+
+    public void setTelefono(String telefono) {
+        this.telefono = telefono;
     }
 
     public String getNombreDueno() {
