@@ -131,8 +131,10 @@ public class CitaService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debes indicar el salón");
         }
         if (actor.rol() != RolUsuario.ADMIN
-                && (actor.salonId() == null || !actor.salonId().equals(request.getSalonId()))) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Salón no encontrado");
+                && actor.salonId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Salón no encontrado");
         }
         Long salonId = actor.rol() == RolUsuario.ADMIN ? request.getSalonId() : actor.salonId();
         var salon = salonRepository.findById(salonId)
@@ -217,9 +219,7 @@ public class CitaService {
                     HttpStatus.BAD_REQUEST,
                     "Uno de los servicios tiene precio inválido");
         }
-        if (request.getFecha().isBefore(LocalDate.now()))
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "No se pueden reservar citas en fechas pasadas");
+
 
         if (request.getFecha().getDayOfWeek() == DayOfWeek.SUNDAY
                 && !Boolean.TRUE.equals(salon.getAbreDomingos())) {
@@ -228,14 +228,20 @@ public class CitaService {
                     HttpStatus.CONFLICT,
                     "El salón está cerrado los domingos");
         }
-        if (request.getFecha().isEqual(LocalDate.now()) && !request.getHoraInicio().isAfter(LocalTime.now()))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se pueden reservar horarios pasados");
+        if (request.getFecha().isEqual(
+                LocalDate.now(java.time.ZoneId.of("America/Bogota")))
+                && !request.getHoraInicio().isAfter(
+                LocalTime.now(java.time.ZoneId.of("America/Bogota")))) {
 
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "No se pueden reservar horarios pasados");
+        }
         long minutosDesdeApertura = java.time.Duration.between(salon.getHoraApertura(), request.getHoraInicio()).toMinutes();
         if (minutosDesdeApertura % salon.getIntervaloAgendaMinutos() != 0
                 || request.getHoraInicio().getSecond() != 0
                 || request.getHoraInicio().getNano() != 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "La hora debe coincidir con el intervalo de agenda de " + salon.getIntervaloAgendaMinutos() + " minutos");
         }
 

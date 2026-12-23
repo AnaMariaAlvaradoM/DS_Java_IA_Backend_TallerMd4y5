@@ -1,19 +1,27 @@
 package com.devsenior.salon.citas.dto;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 public class CrearCitaRequest {
 
-    @NotNull
+    // Opcional: el salon se obtiene del usuario autenticado.
     private Long salonId;
 
-    @jakarta.validation.constraints.NotBlank
+    @NotBlank
+    @Size(min = 7, max = 30)
     private String clienteTelefono;
 
+    @NotBlank
+    @Size(max = 100)
     private String clienteNombre;
 
     private String clienteApellido;
@@ -21,20 +29,17 @@ public class CrearCitaRequest {
     @NotNull
     private Long estilistaId;
 
-    @NotNull
     private List<Long> servicioIds;
 
-    @NotNull
     private LocalDate fecha;
 
-    @NotNull
     private LocalTime horaInicio;
 
-    @jakarta.validation.constraints.Size(
-            max = 300,
-            message = "La nota no puede superar 300 caracteres"
-    )
+    @Size(max = 300)
     private String nota;
+
+    public CrearCitaRequest() {
+    }
 
     public Long getSalonId() {
         return salonId;
@@ -84,6 +89,13 @@ public class CrearCitaRequest {
         this.servicioIds = servicioIds;
     }
 
+    @JsonProperty("servicioId")
+    public void setServicioId(Long servicioId) {
+        this.servicioIds = servicioId == null
+                ? null
+                : List.of(servicioId);
+    }
+
     public LocalDate getFecha() {
         return fecha;
     }
@@ -98,6 +110,18 @@ public class CrearCitaRequest {
 
     public void setHoraInicio(LocalTime horaInicio) {
         this.horaInicio = horaInicio;
+    }
+
+    @JsonProperty("inicio")
+    public void setInicio(LocalDateTime inicio) {
+        if (inicio == null) {
+            this.fecha = null;
+            this.horaInicio = null;
+            return;
+        }
+
+        this.fecha = inicio.toLocalDate();
+        this.horaInicio = inicio.toLocalTime();
     }
 
     public String getNota() {

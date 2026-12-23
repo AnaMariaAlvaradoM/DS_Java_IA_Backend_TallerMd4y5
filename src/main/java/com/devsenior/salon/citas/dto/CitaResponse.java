@@ -8,6 +8,7 @@ import java.util.List;
 
 import com.devsenior.salon.citas.model.EstadoCita;
 import com.devsenior.salon.citas.model.OrigenCita;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 public record CitaResponse(
         Long id,
@@ -29,4 +30,45 @@ public record CitaResponse(
         LocalDateTime fechaCreacion,
         LocalDateTime fechaActualizacion
 ) {
+
+    @JsonProperty("inicio")
+    public LocalDateTime getInicio() {
+        if (fecha == null || horaInicio == null) {
+            return null;
+        }
+
+        return LocalDateTime.of(fecha, horaInicio);
+    }
+
+    @JsonProperty("fin")
+    public LocalDateTime getFin() {
+        if (fecha == null || horaFin == null) {
+            return null;
+        }
+
+        return LocalDateTime.of(fecha, horaFin);
+    }
+
+    @JsonProperty("precio")
+    public BigDecimal getPrecio() {
+        return precioAcordado;
+    }
+
+    @JsonProperty("servicioId")
+    public Long getServicioId() {
+        if (serviciosIds == null || serviciosIds.isEmpty()) {
+            return null;
+        }
+
+        return serviciosIds.getFirst();
+    }
+
+    @JsonProperty("servicioNombre")
+    public String getServicioNombre() {
+        if (serviciosNombres == null || serviciosNombres.isEmpty()) {
+            return null;
+        }
+
+        return serviciosNombres.getFirst();
+    }
 }
