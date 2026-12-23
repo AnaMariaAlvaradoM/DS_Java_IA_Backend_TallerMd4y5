@@ -1,0 +1,2478 @@
+{
+  "info": {
+    "name": "Sillon",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Registro, login y configuración",
+      "item": [
+        {
+          "name": "Registro Salon A.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/auth/registro",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreSalon\": \"Barbería La Navaja {{$timestamp}}\",\n  \"ciudad\": \"Medellín\",\n  \"direccion\": \"Calle 10 # 43-20\",\n  \"nombreDueno\": \"Camilo\",\n  \"apellidoDueno\": \"Ríos\",\n  \"email\": \"{{email_salon_a}}\",\n  \"password\": \"PruebaSillon2026!\"\n}\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Registro de salón devuelve 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.test(\"La respuesta contiene datos\", function () {",
+                  "        pm.expect(respuesta).to.be.an(\"object\");",
+                  "    });",
+                  "",
+                  "    if (respuesta.token) {",
+                  "        pm.collectionVariables.set(\"token_salon_a\", respuesta.token);",
+                  "    }",
+                  "",
+                  "    if (respuesta.salonSlug) {",
+                  "        pm.collectionVariables.set(\"slug_salon_a\", respuesta.salonSlug);",
+                  "    }",
+                  "",
+                  "    if (respuesta.salonId != null) {",
+                  "        pm.collectionVariables.set(\"salon_a_id\", respuesta.salonId);",
+                  "    }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const email = `camilo.${Date.now()}@example.com`;",
+                  "",
+                  "pm.collectionVariables.set(\"email_salon_a\", email);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registro con datos inválidos.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "http://localhost:8080/api/auth/registro",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"nombreSalon\": \"\",\r\n  \"ciudad\": \"Medellín\",\r\n  \"direccion\": \"Calle 10 # 43-20\",\r\n  \"nombreDueno\": \"Camilo\",\r\n  \"apellidoDueno\": \"Ríos\",\r\n  \"email\": \"correo-invalido\",\r\n  \"password\": \"123\"\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Registro inválido devuelve HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Identifica los tres campos inválidos\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.codigo).to.eql(400);",
+                  "    pm.expect(respuesta.error).to.eql(\"Bad Request\");",
+                  "    pm.expect(respuesta.mensaje).to.include(\"email\");",
+                  "    pm.expect(respuesta.mensaje).to.include(\"nombreSalon\");",
+                  "    pm.expect(respuesta.mensaje).to.include(\"password\");",
+                  "    pm.expect(respuesta.fecha).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registro con correo duplicado.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/auth/registro",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"nombreSalon\": \"Barbería La Navaja {{$timestamp}}\",\r\n  \"ciudad\": \"Medellín\",\r\n  \"direccion\": \"Calle 10 # 43-20\",\r\n  \"nombreDueno\": \"Camilo\",\r\n  \"apellidoDueno\": \"Ríos\",\r\n  \"email\": \"camilo.1797555168@example.com\",\r\n  \"password\": \"PruebaSillon2026!\"\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Correo duplicado devuelve HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta contiene un mensaje de error\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.status).to.eql(409);",
+                  "    pm.expect(respuesta.detail).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(respuesta.title).to.eql(\"Conflict\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login del dueño A.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"{{email_salon_a}}\",\r\n  \"password\": \"PruebaSillon2026!\"\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login del dueño A devuelve 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const respuesta = pm.response.json();",
+                  "",
+                  "pm.test(\"Login devuelve un token válido\", function () {",
+                  "    pm.expect(respuesta.token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200 && respuesta.token) {",
+                  "    pm.environment.set(\"token_salon_a\", respuesta.token);",
+                  "}",
+                  "",
+                  "pm.test(\"Token guardado en el entorno activo\", function () {",
+                  "    pm.expect(pm.environment.get(\"token_salon_a\"))",
+                  "        .to.eql(respuesta.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login con credenciales incorrectas.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"{{email_salon_a}}\",\r\n  \"password\": \"ClaveIncorrecta2026!\"\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login incorrecto devuelve 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mi salón sin token.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://localhost:8080/api/salon"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mi salón sin token devuelve 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mi salón autenticado",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/salon",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mi salón autenticado devuelve 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El salón tiene plan GRATIS\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "    pm.expect(respuesta.plan).to.eql(\"GRATIS\");",
+                  "});",
+                  "",
+                  "pm.test(\"El salón tiene 10 créditos de IA\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "    pm.expect(respuesta.creditosIa).to.eql(10);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    if (respuesta.id) {",
+                  "        pm.collectionVariables.set(\"salon_a_id\", respuesta.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Configurar horario del salón A.",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/salon/configuracion",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"horaApertura\": \"08:00\",\r\n  \"horaCierre\": \"19:00\",\r\n  \"abreDomingos\": false,\r\n  \"intervaloMinutos\": 30\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Configurar horario devuelve 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El intervalo del horario es de 30 minutos\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "    pm.expect(respuesta.configuracion.intervaloMinutos).to.eql(30);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Horario inválido - apertura posterior al cierre",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/salon/configuracion",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"horaApertura\": \"20:00\",\r\n  \"horaCierre\": \"18:00\",\r\n  \"abreDomingos\": false,\r\n  \"intervaloMinutos\": 30\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Horario inválido devuelve 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Catálogo y equipo-",
+      "item": [
+        {
+          "name": "Crear servicio Corte clásico.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/servicios",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"nombre\": \"Corte clásico\",\r\n  \"descripcion\": \"Corte de cabello tradicional\",\r\n  \"duracionMinutos\": 45,\r\n  \"precio\": 35000,\r\n  \"activo\": true\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Corte clásico devuelve 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Corte clásico tiene los datos correctos\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.id).to.be.a(\"number\");",
+                  "    pm.expect(respuesta.nombre).to.eql(\"Corte clásico\");",
+                  "    pm.expect(respuesta.duracionMinutos).to.eql(45);",
+                  "    pm.expect(respuesta.precio).to.eql(35000);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    if (respuesta.id) {",
+                  "        pm.collectionVariables.set(\"servicio_corte_id\", respuesta.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear servicio Arreglo de barba.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/servicios",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"nombre\": \"Arreglo de barba\",\r\n  \"descripcion\": \"Perfilado y arreglo de barba\",\r\n  \"duracionMinutos\": 30,\r\n  \"precio\": 20000,\r\n  \"activo\": true\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Arreglo de barba devuelve 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Arreglo de barba tiene los datos correctos\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.id).to.be.a(\"number\");",
+                  "    pm.expect(respuesta.nombre).to.eql(\"Arreglo de barba\");",
+                  "    pm.expect(respuesta.duracionMinutos).to.eql(30);",
+                  "    pm.expect(respuesta.precio).to.eql(20000);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    if (respuesta.id) {",
+                  "        pm.collectionVariables.set(\"servicio_barba_id\", respuesta.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear servicio con datos inválidos.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/servicios",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"nombre\": \"Servicio inválido\",\r\n  \"descripcion\": \"Prueba de validación\",\r\n  \"duracionMinutos\": 5,\r\n  \"precio\": -1000,\r\n  \"activo\": true\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Servicio con datos inválidos devuelve 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta indica datos inválidos\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.codigo).to.eql(400);",
+                  "    pm.expect(respuesta.mensaje).to.be.a(\"string\");",
+                  "    pm.expect(respuesta.mensaje.length).to.be.greaterThan(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear estilista Mateo.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/estilistas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"nombre\": \"Mateo Gil\",\r\n  \"email\": \"mateo.{{$timestamp}}@example.com\",\r\n  \"password\": \"MateoPrueba2026!\",\r\n  \"servicioIds\": [\r\n    {{servicio_corte_id}},\r\n    {{servicio_barba_id}}\r\n  ]\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Crear Mateo devuelve 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Mateo tiene dos servicios asignados\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.id).to.be.a(\"number\");",
+                  "    pm.expect(respuesta.nombre).to.eql(\"Mateo Gil\");",
+                  "    pm.expect(respuesta.servicios).to.be.an(\"array\");",
+                  "    pm.expect(respuesta.servicios).to.have.lengthOf(2);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    if (respuesta.id) {",
+                  "        pm.collectionVariables.set(\"estilista_mateo_id\", respuesta.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear estilista Sara.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/estilistas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"nombre\": \"Sara Mejía\",\r\n  \"email\": \"sara.{{$timestamp}}@example.com\",\r\n  \"password\": \"SaraPrueba2026!\",\r\n  \"servicioIds\": [\r\n    {{servicio_corte_id}}\r\n  ]\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Crear Sara devuelve 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Sara tiene únicamente Corte clásico\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.id).to.be.a(\"number\");",
+                  "    pm.expect(respuesta.nombre).to.eql(\"Sara Mejía\");",
+                  "    pm.expect(respuesta.servicios).to.be.an(\"array\");",
+                  "    pm.expect(respuesta.servicios).to.have.lengthOf(1);",
+                  "    pm.expect(respuesta.servicios).to.include(\"Corte clásico\");",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    if (respuesta.id) {",
+                  "        pm.collectionVariables.set(\"estilista_sara_id\", respuesta.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tercer estilista en plan GRATIS.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/estilistas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"nombre\": \"Andrés Prueba\",\r\n  \"email\": \"andres.{{$timestamp}}@example.com\",\r\n  \"password\": \"AndresPrueba2026!\",\r\n  \"servicioIds\": [\r\n    {{servicio_corte_id}}\r\n  ]\r\n}\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Tercer estilista en plan GRATIS devuelve 402\", function () {",
+                  "    pm.response.to.have.status(402);",
+                  "});",
+                  "",
+                  "pm.test(\"Se rechaza por límite del plan\", function () {",
+                  "    pm.expect(pm.response.code).to.eql(402);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar estilistas del salón A.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/estilistas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Listar estilistas devuelve 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El salón tiene exactamente 2 estilistas\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta).to.be.an(\"array\");",
+                  "    pm.expect(respuesta).to.have.lengthOf(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Agenda- reservas, cruces y estados",
+      "item": [
+        {
+          "name": "Catálogo público del salón A.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/publico/salones/{{slug_salon_a}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Catálogo público devuelve 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El catálogo contiene 2 servicios y 2 estilistas\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.servicios).to.be.an(\"array\");",
+                  "    pm.expect(respuesta.servicios).to.have.lengthOf(2);",
+                  "",
+                  "    pm.expect(respuesta.estilistas).to.be.an(\"array\");",
+                  "    pm.expect(respuesta.estilistas).to.have.lengthOf(2);",
+                  "});",
+                  "",
+                  "pm.test(\"El catálogo no expone correos electrónicos\", function () {",
+                  "    const respuesta = pm.response.text();",
+                  "",
+                  "    pm.expect(respuesta).to.not.include(\"@\");",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Limpiar identificadores de ejecuciones anteriores",
+                  "pm.collectionVariables.unset(\"cita_valentina_id\");",
+                  "pm.collectionVariables.unset(\"cita_sara_id\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Disponibilidad de Mateo para Corte clásico.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/publico/salones/{{slug_salon_a}}/disponibilidad?servicioId={{servicio_corte_id}}&estilistaId={{estilista_mateo_id}}&fecha={{fecha_agenda}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Disponibilidad de Mateo devuelve 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Mateo tiene disponible las 10:00\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.horariosLibres).to.be.an(\"array\");",
+                  "",
+                  "    const horarios = respuesta.horariosLibres.map(h => h.substring(0, 5));",
+                  "",
+                  "    pm.expect(horarios).to.include(\"10:00\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reserva en línea de Valentina con Mateo.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/publico/salones/{{slug_salon_a}}/reservas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNombre\": \"Valentina Ruiz\",\n  \"clienteTelefono\": \"3001112233\",\n  \"servicioId\": {{servicio_corte_id}},\n  \"estilistaId\": {{estilista_mateo_id}},\n  \"inicio\": \"{{fecha_agenda}}T10:00:00\",\n  \"nota\": \"Reserva de prueba automatizada\"\n}\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reserva en línea devuelve 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Reserva de Valentina tiene los datos correctos\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.estado).to.eql(\"PENDIENTE\");",
+                  "    pm.expect(respuesta.origen).to.eql(\"EN_LINEA\");",
+                  "    pm.expect(Number(respuesta.precioAcordado)).to.eql(35000);",
+                  "",
+                  "    pm.expect(respuesta.horaInicio).to.eql(\"10:00:00\");",
+                  "    pm.expect(respuesta.horaFin).to.eql(\"10:45:00\");",
+                  "",
+                  "    pm.expect(respuesta.estilistaNombre).to.eql(\"Mateo Gil\");",
+                  "    pm.expect(respuesta.serviciosNombres).to.include(\"Corte clásico\");",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    if (respuesta.id != null) {",
+                  "        pm.collectionVariables.set(\"cita_valentina_id\", respuesta.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Disponibilidad de Mateo después de reservar.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/publico/salones/{{slug_salon_a}}/disponibilidad?servicioId={{servicio_corte_id}}&estilistaId={{estilista_mateo_id}}&fecha={{fecha_agenda}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Disponibilidad después de reservar devuelve 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Los horarios cruzados están bloqueados\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    const horarios = respuesta.horariosLibres.map(h => h.substring(0, 5));",
+                  "",
+                  "    pm.expect(horarios).to.not.include(\"09:30\");",
+                  "    pm.expect(horarios).to.not.include(\"10:00\");",
+                  "    pm.expect(horarios).to.not.include(\"10:30\");",
+                  "    pm.expect(horarios).to.include(\"11:00\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cita del salón con Mateo a las 10:30 - cruce.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/citas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"salonId\": {{salon_a_id}},\r\n  \"clienteNombre\": \"Andrés\",\r\n  \"clienteApellido\": \"Gómez\",\r\n  \"clienteTelefono\": \"3102223344\",\r\n  \"estilistaId\": {{estilista_mateo_id}},\r\n  \"servicioIds\": [\r\n    {{servicio_corte_id}}\r\n  ],\r\n  \"fecha\": \"{{fecha_agenda}}\",\r\n  \"horaInicio\": \"10:30\",\r\n  \"nota\": \"Prueba de cruce con reserva de Valentina\"\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Cita cruzada devuelve 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"El sistema rechaza la cita cruzada\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta).to.be.an(\"object\");",
+                  "    pm.expect(pm.response.code).to.eql(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cita del salón con Sara a las 10 30.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/citas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"salonId\": {{salon_a_id}},\n  \"clienteNombre\": \"Andrés\",\n  \"clienteApellido\": \"Gómez\",\n  \"clienteTelefono\": \"3102223344\",\n  \"estilistaId\": {{estilista_sara_id}},\n  \"servicioIds\": [\n    {{servicio_corte_id}}\n  ],\n  \"fecha\": \"{{fecha_agenda}}\",\n  \"horaInicio\": \"10:30\",\n  \"nota\": \"Cita de prueba con Sara\"\n}\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Cita de Sara devuelve 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Cita de Sara tiene los datos correctos\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.estado).to.eql(\"CONFIRMADA\");",
+                  "    pm.expect(respuesta.origen).to.eql(\"SALON\");",
+                  "    pm.expect(respuesta.estilistaNombre).to.eql(\"Sara Mejía\");",
+                  "    pm.expect(respuesta.horaInicio).to.eql(\"10:30:00\");",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    if (respuesta.id != null) {",
+                  "        pm.collectionVariables.set(\"cita_sara_id\", respuesta.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Arreglo de barba con Sara - servicio no asignado.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/citas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"salonId\": {{salon_a_id}},\r\n  \"clienteNombre\": \"Andrés\",\r\n  \"clienteApellido\": \"Gómez\",\r\n  \"clienteTelefono\": \"3102223344\",\r\n  \"estilistaId\": {{estilista_sara_id}},\r\n  \"servicioIds\": [\r\n    {{servicio_barba_id}}\r\n  ],\r\n  \"fecha\": \"{{fecha_agenda}}\",\r\n  \"horaInicio\": \"11:30\",\r\n  \"nota\": \"Prueba de servicio no asignado a Sara\"\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Barba con Sara devuelve 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"El sistema rechaza un servicio no asignado\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta).to.be.an(\"object\");",
+                  "    pm.expect(pm.response.code).to.eql(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cita fuera del horario - 18:30.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/citas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"salonId\": {{salon_a_id}},\r\n  \"clienteNombre\": \"Andrés\",\r\n  \"clienteApellido\": \"Gómez\",\r\n  \"clienteTelefono\": \"3102223344\",\r\n  \"estilistaId\": {{estilista_mateo_id}},\r\n  \"servicioIds\": [\r\n    {{servicio_corte_id}}\r\n  ],\r\n  \"fecha\": \"{{fecha_agenda}}\",\r\n  \"horaInicio\": \"18:30\",\r\n  \"nota\": \"Prueba de cita que termina después del cierre\"\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Cita fuera del horario devuelve 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"El sistema rechaza la cita fuera del horario\", function () {",
+                  "    pm.expect(pm.response.code).to.eql(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cita en el pasado.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/citas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"salonId\": {{salon_a_id}},\r\n  \"clienteNombre\": \"Andrés\",\r\n  \"clienteApellido\": \"Gómez\",\r\n  \"clienteTelefono\": \"3102223344\",\r\n  \"estilistaId\": {{estilista_mateo_id}},\r\n  \"servicioIds\": [\r\n    {{servicio_corte_id}}\r\n  ],\r\n  \"fecha\": \"{{fecha_pasada}}\",\r\n  \"horaInicio\": \"10:00\",\r\n  \"nota\": \"Prueba de cita en fecha pasada\"\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const partes = new Intl.DateTimeFormat(\"en-US\", {",
+                  "    timeZone: \"America/Bogota\",",
+                  "    year: \"numeric\",",
+                  "    month: \"2-digit\",",
+                  "    day: \"2-digit\"",
+                  "}).formatToParts(new Date());",
+                  "",
+                  "const valor = tipo => partes.find(p => p.type === tipo).value;",
+                  "",
+                  "const fecha = new Date(Date.UTC(",
+                  "    Number(valor(\"year\")),",
+                  "    Number(valor(\"month\")) - 1,",
+                  "    Number(valor(\"day\")) - 1",
+                  "));",
+                  "",
+                  "pm.collectionVariables.set(",
+                  "    \"fecha_pasada\",",
+                  "    fecha.toISOString().slice(0, 10)",
+                  ");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Cita en el pasado devuelve 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"El sistema rechaza fechas pasadas\", function () {",
+                  "    pm.expect(pm.response.code).to.eql(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cita en domingo - salón cerrado.",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/citas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"salonId\": {{salon_a_id}},\r\n  \"clienteNombre\": \"Andrés\",\r\n  \"clienteApellido\": \"Gómez\",\r\n  \"clienteTelefono\": \"3102223344\",\r\n  \"estilistaId\": {{estilista_mateo_id}},\r\n  \"servicioIds\": [\r\n    {{servicio_corte_id}}\r\n  ],\r\n  \"fecha\": \"{{fecha_domingo}}\",\r\n  \"horaInicio\": \"10:00\",\r\n  \"nota\": \"Prueba de cita en domingo cerrado\"\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const partes = new Intl.DateTimeFormat(\"en-US\", {",
+                  "    timeZone: \"America/Bogota\",",
+                  "    year: \"numeric\",",
+                  "    month: \"2-digit\",",
+                  "    day: \"2-digit\"",
+                  "}).formatToParts(new Date());",
+                  "",
+                  "const valor = tipo => partes.find(p => p.type === tipo).value;",
+                  "",
+                  "const fecha = new Date(Date.UTC(",
+                  "    Number(valor(\"year\")),",
+                  "    Number(valor(\"month\")) - 1,",
+                  "    Number(valor(\"day\"))",
+                  "));",
+                  "",
+                  "let diasHastaDomingo = (7 - fecha.getUTCDay()) % 7;",
+                  "",
+                  "if (diasHastaDomingo === 0) {",
+                  "    diasHastaDomingo = 7;",
+                  "}",
+                  "",
+                  "fecha.setUTCDate(fecha.getUTCDate() + diasHastaDomingo);",
+                  "",
+                  "pm.collectionVariables.set(",
+                  "    \"fecha_domingo\",",
+                  "    fecha.toISOString().slice(0, 10)",
+                  ");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Cita en domingo devuelve 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"El sistema rechaza citas en domingo cerrado\", function () {",
+                  "    pm.expect(pm.response.code).to.eql(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agenda del día del dueño A.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/citas?fecha={{fecha_agenda}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"La agenda contiene las citas creadas en esta ejecución\", function () {",
+                  "    const citas = pm.response.json();",
+                  "",
+                  "    pm.expect(citas).to.be.an(\"array\");",
+                  "",
+                  "    const valentinaId = Number(",
+                  "        pm.collectionVariables.get(\"cita_valentina_id\")",
+                  "    );",
+                  "",
+                  "    const saraId = Number(",
+                  "        pm.collectionVariables.get(\"cita_sara_id\")",
+                  "    );",
+                  "",
+                  "    pm.expect(citas.some(c => c.id === valentinaId)).to.be.true;",
+                  "    pm.expect(citas.some(c => c.id === saraId)).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"La agenda contiene las citas de Valentina y Sara\", function () {",
+                  "    const citas = pm.response.json();",
+                  "",
+                  "    const valentinaId = Number(pm.collectionVariables.get(\"cita_valentina_id\"));",
+                  "    const saraId = Number(pm.collectionVariables.get(\"cita_sara_id\"));",
+                  "",
+                  "    pm.expect(citas).to.be.an(\"array\");",
+                  "    pm.expect(valentinaId).to.be.greaterThan(0);",
+                  "    pm.expect(saraId).to.be.greaterThan(0);",
+                  "",
+                  "    pm.expect(citas.some(c =>",
+                  "        c.id === valentinaId &&",
+                  "        c.clienteNombre === \"Valentina Ruiz\"",
+                  "    )).to.be.true;",
+                  "",
+                  "    pm.expect(citas.some(c =>",
+                  "        c.id === saraId &&",
+                  "        c.estilistaId === Number(pm.collectionVariables.get(\"estilista_sara_id\")) &&",
+                  "        c.estado === \"CONFIRMADA\" &&",
+                  "        c.horaInicio === \"10:30:00\"",
+                  "    )).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar reserva de Valentina (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/citas/{{cita_valentina_id}}/estado",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"estado\": \"CONFIRMADA\"\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Confirmar reserva: 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"La reserva queda CONFIRMADA\", function () {",
+                  "    const cita = pm.response.json();",
+                  "",
+                  "    pm.expect(cita.estado).to.eql(\"CONFIRMADA\");",
+                  "    pm.expect(cita.id).to.eql(",
+                  "        Number(pm.collectionVariables.get(\"cita_valentina_id\"))",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"La fecha de actualización es posterior a la creación\", function () {",
+                  "    const cita = pm.response.json();",
+                  "",
+                  "    pm.expect(cita.fechaCreacion).to.exist;",
+                  "    pm.expect(cita.fechaActualizacion).to.exist;",
+                  "",
+                  "    const creacion = new Date(cita.fechaCreacion).getTime();",
+                  "    const actualizacion = new Date(cita.fechaActualizacion).getTime();",
+                  "",
+                  "    pm.expect(Number.isFinite(creacion)).to.eql(true);",
+                  "    pm.expect(Number.isFinite(actualizacion)).to.eql(true);",
+                  "    pm.expect(actualizacion).to.be.above(creacion);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "De CONFIRMADA a PENDIENTE",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/citas/{{cita_sara_id}}/estado",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"estado\": \"PENDIENTE\"\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Transición CONFIRMADA a PENDIENTE rechazada: 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "login mateo",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"mateo.1797631703@example.com\",\r\n  \"password\": \"MateoPrueba2026!\"\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login de Mateo: 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    const token = respuesta.token ?? respuesta.accessToken;",
+                  "",
+                  "    if (token) {",
+                  "        pm.collectionVariables.set(\"token_mateo\", token);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agenda de Mateo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/citas?fecha=2026-12-21",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_mateo}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mateo solo ve citas asignadas a él\", function () {",
+                  "    const citas = pm.response.json();",
+                  "",
+                  "    pm.expect(citas).to.be.an(\"array\");",
+                  "",
+                  "    const mateoId = Number(",
+                  "        pm.collectionVariables.get(\"estilista_mateo_id\")",
+                  "    );",
+                  "",
+                  "    pm.expect(citas.length).to.be.greaterThan(0);",
+                  "",
+                  "    citas.forEach(cita => {",
+                  "        pm.expect(cita.estilistaId).to.eql(mateoId);",
+                  "    });",
+                  "",
+                  "    const valentinaId = Number(",
+                  "        pm.collectionVariables.get(\"cita_valentina_id\")",
+                  "    );",
+                  "",
+                  "    pm.expect(citas.some(c => c.id === valentinaId)).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mateo intenta crear un servicio",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/servicios",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_mateo}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"nombre\": \"Servicio no autorizado\",\r\n  \"descripcion\": \"Prueba de permisos del estilista\",\r\n  \"duracionMinutos\": 30,\r\n  \"precio\": 20000\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mateo no puede crear servicios: 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "probar que Mateo no puede modificar la cita de Sara",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/citas/{{cita_sara_id}}/estado",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_mateo}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\":\"COMPLETADA\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estilista no puede modificar cita ajena: 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mateo intenta cancelar su propia cita (403)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/citas/{{cita_valentina_id}}/estado",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_mateo}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"estado\": \"CANCELADA\"\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mateo no puede cancelar su cita: 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mateo completa su cita (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/citas/{{cita_valentina_id}}/estado",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_mateo}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"estado\": \"COMPLETADA\"\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mateo completa su cita: 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().estado).to.eql(\"COMPLETADA\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Clientes del salón",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/clientes",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Clientes del salón: 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El salón tiene exactamente 2 clientes\", function () {",
+                  "    const clientes = pm.response.json();",
+                  "    pm.expect(clientes).to.be.an(\"array\");",
+                  "    pm.expect(clientes.length).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Diagnóstico disponibilidad Sara",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": ""
+          }
+        },
+        {
+          "name": "disponibilidad Sara",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Aislamiento entre salones y roles-",
+      "item": [
+        {
+          "name": "Registrar el salón B",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/auth/registro",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"nombreSalon\": \"Salón Aurora {{$timestamp}}\",\r\n  \"ciudad\": \"Bogotá\",\r\n  \"direccion\": \"Carrera 15 # 85-40\",\r\n  \"nombreDueno\": \"Diana\",\r\n  \"apellidoDueno\": \"Torres\",\r\n  \"email\": \"{{email_salon_b}}\",\r\n  \"password\": \"PruebaSillon2026!\"\r\n}"
+            }
+          }
+        },
+        {
+          "name": "Mi salón B",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/salon",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_b}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mi salón B devuelve 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El salón B tiene un ID válido\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.id).to.be.a(\"number\");",
+                  "    pm.collectionVariables.set(\"salon_b_id\", respuesta.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Salón B intenta modificar cita del salón A",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/citas/{{cita_sara_id}}/estado",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_b}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"estado\": \"CANCELADA\"\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Salón B no puede modificar cita del salón A: 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"El aislamiento entre salones se respeta\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.codigo).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Salón B lista sus servicios",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/servicios",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_b}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Servicios del salón B: 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El salón B no tiene servicios del salón A\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta).to.be.an(\"array\");",
+                  "    pm.expect(respuesta).to.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Salón B consulta su agenda",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/citas?fecha={{fecha_agenda}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_b}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Agenda del salón B: 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El salón B no ve citas del salón A\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta).to.be.an(\"array\");",
+                  "    pm.expect(respuesta).to.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "El dueño A intenta acceder a la administración.",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/admin/salones",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"El dueño A no puede acceder a administración: 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test(\"La API devuelve el código de acceso denegado\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.codigo).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. IA- recordatorio y chatbot",
+      "item": [
+        {
+          "name": "Recordatorio de la cita de Sara",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/citas/{{cita_sara_id}}/recordatorio",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Recordatorio de Sara devuelve 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El recordatorio contiene los datos de Sara\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.citaId).to.eql(",
+                  "        Number(pm.collectionVariables.get(\"cita_sara_id\"))",
+                  "    );",
+                  "",
+                  "    pm.expect(respuesta.mensaje).to.be.a(\"string\");",
+                  "    pm.expect(respuesta.mensaje).to.include(\"Sara\");",
+                  "    pm.expect(respuesta.mensaje).to.include(\"10:30\");",
+                  "});",
+                  "",
+                  "pm.test(\"El recordatorio incluye factura y créditos\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.factura).to.be.an(\"object\");",
+                  "    pm.expect(respuesta.creditosRestantes).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chatbot sin mensajes",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/publico/salones/{{slug_salon_a}}/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"clienteNombre\": \"Juliana\",\r\n  \"clienteContacto\": \"3154445566\",\r\n  \"historial\": []\r\n}\r\n"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Chatbot sin mensajes devuelve 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"La API devuelve un error de validación\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.codigo).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chatbot de salón inexistente",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/publico/salones/salon-inexistente-prueba-999999/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"clienteNombre\": \"Juliana\",\r\n  \"clienteContacto\": \"3154445566\",\r\n  \"historial\": [\r\n    {\r\n      \"rol\": \"CLIENTE\",\r\n      \"texto\": \"¿Cuánto cuesta el corte clásico?\"\r\n    }\r\n  ]\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Chatbot de salón inexistente devuelve 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"La API devuelve el código de recurso no encontrado\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.codigo).to.eql(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recordatorio de cita COMPLETADA",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/citas/{{cita_valentina_id}}/recordatorio",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Recordatorio de cita COMPLETADA devuelve 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"El sistema rechaza recordatorios de citas completadas\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.codigo).to.eql(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chatbot consulta precio del corte",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/publico/salones/{{slug_salon_a}}/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"clienteNombre\": \"Juliana\",\r\n  \"clienteContacto\": \"3154445566\",\r\n  \"historial\": [\r\n    {\r\n      \"rol\": \"CLIENTE\",\r\n      \"texto\": \"¿Cuánto cuesta el corte clásico?\"\r\n    }\r\n  ]\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Chatbot consulta precio: 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El chatbot responde sin escalar\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.respuesta).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(respuesta.escalado).to.eql(false);",
+                  "    pm.expect(respuesta.solicitudId).to.be.null;",
+                  "});",
+                  "",
+                  "pm.test(\"El chatbot incluye factura de IA\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.factura).to.be.an(\"object\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Pagos con Stripe",
+      "item": [
+        {
+          "name": "Resultado de pago cancelado (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/pagos/resultado?estado=cancelado",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Pago cancelado devuelve 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"La respuesta confirma la cancelación\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.mensaje).to.be.a(\"string\");",
+                  "    pm.expect(respuesta.mensaje).to.include(\"cancelado\");",
+                  "    pm.expect(respuesta.mensaje).to.include(\"No se realizó ningún cambio\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resultado de pago exitoso (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/pagos/resultado?estado=exito"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Resultado de pago exitoso devuelve 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Confirma recepción y actualización mediante webhook\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.mensaje).to.be.a(\"string\");",
+                  "    pm.expect(respuesta.mensaje).to.include(\"El pago fue recibido\");",
+                  "    pm.expect(respuesta.mensaje).to.include(\"webhook de Stripe\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resultado de pago con estado inválido (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/pagos/resultado?estado=desconocido"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estado de pago inválido devuelve 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"La API devuelve un error de validación\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "    pm.expect(respuesta.codigo).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Checkout de suscripción sin token (401)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/pagos/suscripcion"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Checkout sin token devuelve 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"La API rechaza la solicitud no autenticada\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "    pm.expect(respuesta.codigo).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Estilista intenta comprar suscripción (403)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/pagos/suscripcion",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_mateo}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estilista no puede iniciar checkout: 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test(\"La API devuelve acceso prohibido\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "    pm.expect(respuesta.codigo).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Webhook con firma inválida (400)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/pagos/webhook",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"id\": \"evt_prueba_firma_invalida\",\r\n  \"type\": \"checkout.session.completed\"\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Webhook con firma inválida devuelve 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"El webhook rechaza la firma\", function () {",
+                  "    const respuesta = pm.response.text();",
+                  "    pm.expect(respuesta).to.include(\"Firma inv\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Checkout de suscripción Pro (200)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/pagos/suscripcion",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Checkout de suscripción devuelve 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Checkout devuelve una URL válida\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.url).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(respuesta.url).to.match(/^https?:\\/\\/.+/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Checkout de créditos IA (200)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/pagos/creditos",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_salon_a}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Checkout de créditos devuelve 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Checkout devuelve URL válida\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "",
+                  "    pm.expect(respuesta.url).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(respuesta.url).to.match(/^https?:\\/\\/.+/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Webhook sin firma (400)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/pagos/webhook",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"id\": \"evt_prueba_sin_firma\",\r\n  \"type\": \"checkout.session.completed\"\r\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Webhook sin firma devuelve 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"El servidor rechaza el webhook sin firma\", function () {",
+                  "    pm.expect(pm.response.code).to.eql(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Checkout de créditos sin token (401)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/pagos/creditos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Checkout de créditos sin token devuelve 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"La API devuelve error de autenticación\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "    pm.expect(respuesta.codigo).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Estilista intenta comprar créditos (403)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "https://devsenior-sillon.onrender.com/api/pagos/creditos",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_mateo}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Estilista no puede comprar créditos: 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test(\"La API devuelve acceso prohibido\", function () {",
+                  "    const respuesta = pm.response.json();",
+                  "    pm.expect(respuesta.codigo).to.eql(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "json_web_token_01m0",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "json_web_token_00ze",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "json_web_token_143w",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "json_web_token_0bj6",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "token_salon_a",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "slug_salon_a",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "email_salon_a",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "servicio_corte_id",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "servicio_barba_id",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "estilista_mateo_id",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "estilista_sara_id",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "fecha_agenda",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "salon_a_id",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "fecha_pasada",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "fecha_domingo",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "json_web_token_1cnf",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "token_mateo",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "cita_valentina_id",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "cita_sara_id",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "email_salon_b",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "token_salon_b",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "slug_salon_b",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "salon_b_id",
+      "value": "",
+      "enabled": true
+    }
+  ]
+}
