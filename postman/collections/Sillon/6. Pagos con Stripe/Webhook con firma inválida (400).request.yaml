@@ -1,0 +1,28 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/pagos/webhook
+method: POST
+headers:
+  Content-Type: application/json
+  Stripe-Signature: firma-invalida-prueba
+body:
+  type: json
+  content: "{\r
+
+    \  \"id\": \"evt_prueba_firma_invalida\",\r
+
+    \  \"type\": \"checkout.session.completed\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Webhook con firma inválida devuelve 400", function () {
+          pm.response.to.have.status(400);
+      });
+
+      pm.test("El webhook rechaza la firma", function () {
+          const respuesta = pm.response.text();
+          pm.expect(respuesta).to.include("Firma inv");
+      });
+    language: text/javascript
+order: 6000

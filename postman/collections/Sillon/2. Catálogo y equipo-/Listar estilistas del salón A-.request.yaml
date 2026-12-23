@@ -1,0 +1,31 @@
+$kind: http-request
+name: Listar estilistas del salón A.
+url: https://devsenior-sillon.onrender.com/api/estilistas
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Listar estilistas devuelve 200\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"El salón tiene exactamente 2 estilistas\", function () {\r
+
+      \    const respuesta = pm.response.json();\r
+
+      \r
+
+      \    pm.expect(respuesta).to.be.an(\"array\");\r
+
+      \    pm.expect(respuesta).to.have.lengthOf(2);\r
+
+      });"
+    language: text/javascript
+order: 7000

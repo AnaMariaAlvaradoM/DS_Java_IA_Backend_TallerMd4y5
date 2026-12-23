@@ -1,0 +1,52 @@
+$kind: http-request
+name: Cita fuera del horario - 18:30.
+url: https://devsenior-sillon.onrender.com/api/citas
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"salonId\": {{salon_a_id}},\r
+
+    \  \"clienteNombre\": \"Andrés\",\r
+
+    \  \"clienteApellido\": \"Gómez\",\r
+
+    \  \"clienteTelefono\": \"3102223344\",\r
+
+    \  \"estilistaId\": {{estilista_mateo_id}},\r
+
+    \  \"servicioIds\": [\r
+
+    \    {{servicio_corte_id}}\r
+
+    \  ],\r
+
+    \  \"fecha\": \"{{fecha_agenda}}\",\r
+
+    \  \"horaInicio\": \"18:30\",\r
+
+    \  \"nota\": \"Prueba de cita que termina después del cierre\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Cita fuera del horario devuelve 409\", function () {\r
+
+      \    pm.response.to.have.status(409);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"El sistema rechaza la cita fuera del horario\", function () {\r
+
+      \    pm.expect(pm.response.code).to.eql(409);\r
+
+      });"
+    language: text/javascript
+order: 8000

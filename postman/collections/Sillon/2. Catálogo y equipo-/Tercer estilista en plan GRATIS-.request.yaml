@@ -1,0 +1,42 @@
+$kind: http-request
+name: Tercer estilista en plan GRATIS.
+url: https://devsenior-sillon.onrender.com/api/estilistas
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"nombre\": \"Andrés Prueba\",\r
+
+    \  \"email\": \"andres.{{$timestamp}}@example.com\",\r
+
+    \  \"password\": \"AndresPrueba2026!\",\r
+
+    \  \"servicioIds\": [\r
+
+    \    {{servicio_corte_id}}\r
+
+    \  ]\r
+
+    }\r\n"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Tercer estilista en plan GRATIS devuelve 402\", function () {\r
+
+      \    pm.response.to.have.status(402);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Se rechaza por límite del plan\", function () {\r
+
+      \    pm.expect(pm.response.code).to.eql(402);\r
+
+      });"
+    language: text/javascript
+order: 6000

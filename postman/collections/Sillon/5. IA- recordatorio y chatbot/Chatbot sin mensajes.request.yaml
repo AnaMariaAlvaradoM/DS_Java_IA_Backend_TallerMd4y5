@@ -1,0 +1,28 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/publico/salones/{{slug_salon_a}}/chat
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"clienteNombre\": \"Juliana\",\r
+
+    \  \"clienteContacto\": \"3154445566\",\r
+
+    \  \"historial\": []\r
+
+    }\r\n"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Chatbot sin mensajes devuelve 400", function () {
+          pm.response.to.have.status(400);
+      });
+
+      pm.test("La API devuelve un error de validación", function () {
+          const respuesta = pm.response.json();
+
+          pm.expect(respuesta.codigo).to.eql(400);
+      });
+    language: text/javascript
+order: 2000

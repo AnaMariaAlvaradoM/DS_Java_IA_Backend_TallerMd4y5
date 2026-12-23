@@ -1,0 +1,91 @@
+$kind: http-request
+name: Agenda del día del dueño A.
+url: https://devsenior-sillon.onrender.com/api/citas?fecha={{fecha_agenda}}
+method: GET
+queryParams:
+  fecha: "{{fecha_agenda}}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"La agenda contiene las citas creadas en esta ejecución\", function () {\r
+
+      \    const citas = pm.response.json();\r
+
+      \r
+
+      \    pm.expect(citas).to.be.an(\"array\");\r
+
+      \r
+
+      \    const valentinaId = Number(\r
+
+      \        pm.collectionVariables.get(\"cita_valentina_id\")\r
+
+      \    );\r
+
+      \r
+
+      \    const saraId = Number(\r
+
+      \        pm.collectionVariables.get(\"cita_sara_id\")\r
+
+      \    );\r
+
+      \r
+
+      \    pm.expect(citas.some(c => c.id === valentinaId)).to.be.true;\r
+
+      \    pm.expect(citas.some(c => c.id === saraId)).to.be.true;\r
+
+      });\r
+
+      \r
+
+      pm.test(\"La agenda contiene las citas de Valentina y Sara\", function () {\r
+
+      \    const citas = pm.response.json();\r
+
+      \r
+
+      \    const valentinaId = Number(pm.collectionVariables.get(\"cita_valentina_id\"));\r
+
+      \    const saraId = Number(pm.collectionVariables.get(\"cita_sara_id\"));\r
+
+      \r
+
+      \    pm.expect(citas).to.be.an(\"array\");\r
+
+      \    pm.expect(valentinaId).to.be.greaterThan(0);\r
+
+      \    pm.expect(saraId).to.be.greaterThan(0);\r
+
+      \r
+
+      \    pm.expect(citas.some(c =>\r
+
+      \        c.id === valentinaId &&\r
+
+      \        c.clienteNombre === \"Valentina Ruiz\"\r
+
+      \    )).to.be.true;\r
+
+      \r
+
+      \    pm.expect(citas.some(c =>\r
+
+      \        c.id === saraId &&\r
+
+      \        c.estilistaId === Number(pm.collectionVariables.get(\"estilista_sara_id\")) &&\r
+
+      \        c.estado === \"CONFIRMADA\" &&\r
+
+      \        c.horaInicio === \"10:30:00\"\r
+
+      \    )).to.be.true;\r
+
+      });"
+    language: text/javascript
+order: 11000

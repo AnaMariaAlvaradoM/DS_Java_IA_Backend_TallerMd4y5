@@ -1,0 +1,52 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/salon
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Mi salón autenticado devuelve 200\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"El salón tiene plan GRATIS\", function () {\r
+
+      \    const respuesta = pm.response.json();\r
+
+      \    pm.expect(respuesta.plan).to.eql(\"GRATIS\");\r
+
+      });\r
+
+      \r
+
+      pm.test(\"El salón tiene 10 créditos de IA\", function () {\r
+
+      \    const respuesta = pm.response.json();\r
+
+      \    pm.expect(respuesta.creditosIa).to.eql(10);\r
+
+      });\r
+
+      \r
+
+      if (pm.response.code === 200) {\r
+
+      \    const respuesta = pm.response.json();\r
+
+      \r
+
+      \    if (respuesta.id) {\r
+
+      \        pm.collectionVariables.set(\"salon_a_id\", respuesta.id);\r
+
+      \    }\r
+
+      }"
+    language: text/javascript
+order: 8000

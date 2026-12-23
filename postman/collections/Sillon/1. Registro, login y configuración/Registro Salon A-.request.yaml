@@ -1,0 +1,54 @@
+$kind: http-request
+name: Registro Salon A.
+url: https://devsenior-sillon.onrender.com/api/auth/registro
+method: POST
+
+body:
+  type: json
+  content: |
+    {
+      "nombreSalon": "Barbería La Navaja {{$timestamp}}",
+      "ciudad": "Medellín",
+      "direccion": "Calle 10 # 43-20",
+      "nombreDueno": "Camilo",
+      "apellidoDueno": "Ríos",
+      "email": "{{email_salon_a}}",
+      "password": "PruebaSillon2026!"
+    }
+
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test("Registro de salón devuelve 201", function () {
+          pm.response.to.have.status(201);
+      });
+
+      if (pm.response.code === 201) {
+          const respuesta = pm.response.json();
+
+          pm.test("La respuesta contiene datos", function () {
+              pm.expect(respuesta).to.be.an("object");
+          });
+
+          if (respuesta.token) {
+              pm.collectionVariables.set("token_salon_a", respuesta.token);
+          }
+
+          if (respuesta.salonSlug) {
+              pm.collectionVariables.set("slug_salon_a", respuesta.salonSlug);
+          }
+
+          if (respuesta.salonId != null) {
+              pm.collectionVariables.set("salon_a_id", respuesta.salonId);
+          }
+      }
+
+  - type: beforeRequest
+    language: text/javascript
+    code: |
+      const email = `camilo.${Date.now()}@example.com`;
+
+      pm.collectionVariables.set("email_salon_a", email);
+
+order: 2000

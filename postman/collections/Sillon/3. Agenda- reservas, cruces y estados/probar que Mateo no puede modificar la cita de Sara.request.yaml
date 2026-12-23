@@ -1,0 +1,19 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/citas/{{cita_sara_id}}/estado
+method: PATCH
+body:
+  type: json
+  content: '{"estado":"COMPLETADA"}'
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_mateo}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Estilista no puede modificar cita ajena: 404\", function () {\r
+
+      \    pm.response.to.have.status(404);\r
+
+      });\r\n"
+    language: text/javascript
+order: 13000

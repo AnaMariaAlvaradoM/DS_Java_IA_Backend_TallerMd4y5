@@ -1,0 +1,21 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/pagos/resultado?estado=exito
+method: GET
+queryParams:
+  estado: exito
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Resultado de pago exitoso devuelve 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("Confirma recepción y actualización mediante webhook", function () {
+          const respuesta = pm.response.json();
+
+          pm.expect(respuesta.mensaje).to.be.a("string");
+          pm.expect(respuesta.mensaje).to.include("El pago fue recibido");
+          pm.expect(respuesta.mensaje).to.include("webhook de Stripe");
+      });
+    language: text/javascript
+order: 2000

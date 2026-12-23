@@ -1,0 +1,35 @@
+$kind: http-request
+name: Catálogo público del salón A.
+url: https://devsenior-sillon.onrender.com/api/publico/salones/{{slug_salon_a}}
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Catálogo público devuelve 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("El catálogo contiene 2 servicios y 2 estilistas", function () {
+          const respuesta = pm.response.json();
+
+          pm.expect(respuesta.servicios).to.be.an("array");
+          pm.expect(respuesta.servicios).to.have.lengthOf(2);
+
+          pm.expect(respuesta.estilistas).to.be.an("array");
+          pm.expect(respuesta.estilistas).to.have.lengthOf(2);
+      });
+
+      pm.test("El catálogo no expone correos electrónicos", function () {
+          const respuesta = pm.response.text();
+
+          pm.expect(respuesta).to.not.include("@");
+      });
+    language: text/javascript
+  - type: beforeRequest
+    code: "// Limpiar identificadores de ejecuciones anteriores\r
+
+      pm.collectionVariables.unset(\"cita_valentina_id\");\r
+
+      pm.collectionVariables.unset(\"cita_sara_id\");"
+    language: text/javascript
+order: 1000

@@ -1,0 +1,45 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/citas/{{cita_valentina_id}}/estado
+method: PATCH
+body:
+  type: json
+  content: "{\r
+
+    \  \"estado\": \"CONFIRMADA\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Confirmar reserva: 200 OK", function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("La reserva queda CONFIRMADA", function () {
+          const cita = pm.response.json();
+
+          pm.expect(cita.estado).to.eql("CONFIRMADA");
+          pm.expect(cita.id).to.eql(
+              Number(pm.collectionVariables.get("cita_valentina_id"))
+          );
+      });
+
+      pm.test("La fecha de actualización es posterior a la creación", function () {
+          const cita = pm.response.json();
+
+          pm.expect(cita.fechaCreacion).to.exist;
+          pm.expect(cita.fechaActualizacion).to.exist;
+
+          const creacion = new Date(cita.fechaCreacion).getTime();
+          const actualizacion = new Date(cita.fechaActualizacion).getTime();
+
+          pm.expect(Number.isFinite(creacion)).to.eql(true);
+          pm.expect(Number.isFinite(actualizacion)).to.eql(true);
+          pm.expect(actualizacion).to.be.above(creacion);
+      });
+    language: text/javascript
+order: 11803

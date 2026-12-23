@@ -1,0 +1,48 @@
+$kind: http-request
+name: Registro con correo duplicado.
+url: https://devsenior-sillon.onrender.com/api/auth/registro
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"nombreSalon\": \"Barbería La Navaja {{$timestamp}}\",\r
+
+    \  \"ciudad\": \"Medellín\",\r
+
+    \  \"direccion\": \"Calle 10 # 43-20\",\r
+
+    \  \"nombreDueno\": \"Camilo\",\r
+
+    \  \"apellidoDueno\": \"Ríos\",\r
+
+    \  \"email\": \"camilo.1797555168@example.com\",\r
+
+    \  \"password\": \"PruebaSillon2026!\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Correo duplicado devuelve HTTP 409\", function () {\r
+
+      \    pm.response.to.have.status(409);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"La respuesta contiene un mensaje de error\", function () {\r
+
+      \    const respuesta = pm.response.json();\r
+
+      \r
+
+      \    pm.expect(respuesta.status).to.eql(409);\r
+
+      \    pm.expect(respuesta.detail).to.be.a(\"string\").and.not.empty;\r
+
+      \    pm.expect(respuesta.title).to.eql(\"Conflict\");\r
+
+      });"
+    language: text/javascript
+order: 4000

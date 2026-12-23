@@ -1,0 +1,53 @@
+$kind: http-request
+name: Cita del salón con Sara a las 10 30.
+url: https://devsenior-sillon.onrender.com/api/citas
+method: POST
+
+body:
+  type: json
+  content: |
+    {
+      "salonId": {{salon_a_id}},
+      "clienteNombre": "Andrés",
+      "clienteApellido": "Gómez",
+      "clienteTelefono": "3102223344",
+      "estilistaId": {{estilista_sara_id}},
+      "servicioIds": [
+        {{servicio_corte_id}}
+      ],
+      "fecha": "{{fecha_agenda}}",
+      "horaInicio": "10:30",
+      "nota": "Cita de prueba con Sara"
+    }
+
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test("Cita de Sara devuelve 201", function () {
+          pm.response.to.have.status(201);
+      });
+
+      pm.test("Cita de Sara tiene los datos correctos", function () {
+          const respuesta = pm.response.json();
+
+          pm.expect(respuesta.estado).to.eql("CONFIRMADA");
+          pm.expect(respuesta.origen).to.eql("SALON");
+          pm.expect(respuesta.estilistaNombre).to.eql("Sara Mejía");
+          pm.expect(respuesta.horaInicio).to.eql("10:30:00");
+      });
+
+      if (pm.response.code === 201) {
+          const respuesta = pm.response.json();
+
+          if (respuesta.id != null) {
+              pm.collectionVariables.set("cita_sara_id", respuesta.id);
+          }
+      }
+
+order: 6000

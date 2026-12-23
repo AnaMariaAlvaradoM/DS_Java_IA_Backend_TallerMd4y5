@@ -1,0 +1,21 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/citas/{{cita_valentina_id}}/recordatorio
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Recordatorio de cita COMPLETADA devuelve 409", function () {
+          pm.response.to.have.status(409);
+      });
+
+      pm.test("El sistema rechaza recordatorios de citas completadas", function () {
+          const respuesta = pm.response.json();
+
+          pm.expect(respuesta.codigo).to.eql(409);
+      });
+    language: text/javascript
+order: 4000

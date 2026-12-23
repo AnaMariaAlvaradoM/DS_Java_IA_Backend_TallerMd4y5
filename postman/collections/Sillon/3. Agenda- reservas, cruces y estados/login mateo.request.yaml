@@ -1,0 +1,44 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/auth/login
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"email\": \"mateo.1797631703@example.com\",\r
+
+    \  \"password\": \"MateoPrueba2026!\"\r
+
+    }"
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Login de Mateo: 200 OK\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      if (pm.response.code === 200) {\r
+
+      \    const respuesta = pm.response.json();\r
+
+      \r
+
+      \    const token = respuesta.token ?? respuesta.accessToken;\r
+
+      \r
+
+      \    if (token) {\r
+
+      \        pm.collectionVariables.set(\"token_mateo\", token);\r
+
+      \    }\r
+
+      }\r\n"
+    language: text/javascript
+examples: .resources/login mateo.resources/examples
+order: 12012

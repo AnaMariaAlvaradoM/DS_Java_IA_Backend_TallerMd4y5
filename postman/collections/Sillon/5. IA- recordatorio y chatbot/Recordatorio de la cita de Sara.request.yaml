@@ -1,0 +1,34 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/citas/{{cita_sara_id}}/recordatorio
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Recordatorio de Sara devuelve 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("El recordatorio contiene los datos de Sara", function () {
+          const respuesta = pm.response.json();
+
+          pm.expect(respuesta.citaId).to.eql(
+              Number(pm.collectionVariables.get("cita_sara_id"))
+          );
+
+          pm.expect(respuesta.mensaje).to.be.a("string");
+          pm.expect(respuesta.mensaje).to.include("Sara");
+          pm.expect(respuesta.mensaje).to.include("10:30");
+      });
+
+      pm.test("El recordatorio incluye factura y créditos", function () {
+          const respuesta = pm.response.json();
+
+          pm.expect(respuesta.factura).to.be.an("object");
+          pm.expect(respuesta.creditosRestantes).to.be.a("number");
+      });
+    language: text/javascript
+order: 1000

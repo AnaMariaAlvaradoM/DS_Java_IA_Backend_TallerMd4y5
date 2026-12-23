@@ -1,0 +1,24 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/citas/{{cita_sara_id}}/estado
+method: PATCH
+body:
+  type: json
+  content: "{\r\n  \"estado\": \"CANCELADA\"\r\n}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_b}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Salón B no puede modificar cita del salón A: 404", function () {
+          pm.response.to.have.status(404);
+      });
+
+      pm.test("El aislamiento entre salones se respeta", function () {
+          const respuesta = pm.response.json();
+
+          pm.expect(respuesta.codigo).to.eql(404);
+      });
+    language: text/javascript
+order: 3000

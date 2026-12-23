@@ -1,0 +1,20 @@
+$kind: http-request
+name: Mateo intenta cancelar su propia cita (403)
+url: https://devsenior-sillon.onrender.com/api/citas/{{cita_valentina_id}}/estado
+method: PATCH
+body:
+  type: json
+  content: "{\r\n  \"estado\": \"CANCELADA\"\r\n}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_mateo}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Mateo no puede cancelar su cita: 403\", function () {\r
+
+      \    pm.response.to.have.status(403);\r
+
+      });"
+    language: text/javascript
+order: 14115

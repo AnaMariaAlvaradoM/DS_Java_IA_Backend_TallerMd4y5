@@ -1,0 +1,91 @@
+$kind: http-request
+name: Cita en el pasado.
+url: https://devsenior-sillon.onrender.com/api/citas
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"salonId\": {{salon_a_id}},\r
+
+    \  \"clienteNombre\": \"Andrés\",\r
+
+    \  \"clienteApellido\": \"Gómez\",\r
+
+    \  \"clienteTelefono\": \"3102223344\",\r
+
+    \  \"estilistaId\": {{estilista_mateo_id}},\r
+
+    \  \"servicioIds\": [\r
+
+    \    {{servicio_corte_id}}\r
+
+    \  ],\r
+
+    \  \"fecha\": \"{{fecha_pasada}}\",\r
+
+    \  \"horaInicio\": \"10:00\",\r
+
+    \  \"nota\": \"Prueba de cita en fecha pasada\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+scripts:
+  - type: beforeRequest
+    code: "const partes = new Intl.DateTimeFormat(\"en-US\", {\r
+
+      \    timeZone: \"America/Bogota\",\r
+
+      \    year: \"numeric\",\r
+
+      \    month: \"2-digit\",\r
+
+      \    day: \"2-digit\"\r
+
+      }).formatToParts(new Date());\r
+
+      \r
+
+      const valor = tipo => partes.find(p => p.type === tipo).value;\r
+
+      \r
+
+      const fecha = new Date(Date.UTC(\r
+
+      \    Number(valor(\"year\")),\r
+
+      \    Number(valor(\"month\")) - 1,\r
+
+      \    Number(valor(\"day\")) - 1\r
+
+      ));\r
+
+      \r
+
+      pm.collectionVariables.set(\r
+
+      \    \"fecha_pasada\",\r
+
+      \    fecha.toISOString().slice(0, 10)\r
+
+      );"
+    language: text/javascript
+  - type: afterResponse
+    code: "pm.test(\"Cita en el pasado devuelve 409\", function () {\r
+
+      \    pm.response.to.have.status(409);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"El sistema rechaza fechas pasadas\", function () {\r
+
+      \    pm.expect(pm.response.code).to.eql(409);\r
+
+      });"
+    language: text/javascript
+order: 9000

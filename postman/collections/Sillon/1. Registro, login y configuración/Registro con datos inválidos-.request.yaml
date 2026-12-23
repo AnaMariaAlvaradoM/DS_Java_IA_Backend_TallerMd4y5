@@ -1,0 +1,54 @@
+$kind: http-request
+name: Registro con datos inválidos.
+url: http://localhost:8080/api/auth/registro
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"nombreSalon\": \"\",\r
+
+    \  \"ciudad\": \"Medellín\",\r
+
+    \  \"direccion\": \"Calle 10 # 43-20\",\r
+
+    \  \"nombreDueno\": \"Camilo\",\r
+
+    \  \"apellidoDueno\": \"Ríos\",\r
+
+    \  \"email\": \"correo-invalido\",\r
+
+    \  \"password\": \"123\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Registro inválido devuelve HTTP 400\", function () {\r
+
+      \    pm.response.to.have.status(400);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Identifica los tres campos inválidos\", function () {\r
+
+      \    const respuesta = pm.response.json();\r
+
+      \r
+
+      \    pm.expect(respuesta.codigo).to.eql(400);\r
+
+      \    pm.expect(respuesta.error).to.eql(\"Bad Request\");\r
+
+      \    pm.expect(respuesta.mensaje).to.include(\"email\");\r
+
+      \    pm.expect(respuesta.mensaje).to.include(\"nombreSalon\");\r
+
+      \    pm.expect(respuesta.mensaje).to.include(\"password\");\r
+
+      \    pm.expect(respuesta.fecha).to.be.a(\"string\");\r
+
+      });"
+    language: text/javascript
+order: 3554

@@ -1,0 +1,24 @@
+$kind: collection
+name: "3. Agenda: reservas, cruces y estados"
+order: 26000
+scripts:
+  - type: http:beforeRequest
+    language: text/javascript
+    code: |
+      const hoy = new Date();
+
+      const fecha = new Date(Date.UTC(
+          hoy.getUTCFullYear(),
+          hoy.getUTCMonth(),
+          hoy.getUTCDate() + 21
+      ));
+
+      while (fecha.getUTCDay() !== 2) {
+          fecha.setUTCDate(fecha.getUTCDate() + 1);
+      }
+
+      const fechaAgenda = fecha.toISOString().slice(0, 10);
+
+      pm.collectionVariables.set("fecha_agenda", fechaAgenda);
+
+      console.log("FECHA AGENDA:", fechaAgenda);

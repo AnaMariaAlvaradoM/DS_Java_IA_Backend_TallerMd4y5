@@ -1,0 +1,22 @@
+$kind: http-request
+name: Login con credenciales incorrectas.
+url: https://devsenior-sillon.onrender.com/api/auth/login
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"email\": \"{{email_salon_a}}\",\r
+
+    \  \"password\": \"ClaveIncorrecta2026!\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Login incorrecto devuelve 401\", function () {\r
+
+      \    pm.response.to.have.status(401);\r
+
+      });"
+    language: text/javascript
+order: 6000

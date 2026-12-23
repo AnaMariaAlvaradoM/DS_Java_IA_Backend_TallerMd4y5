@@ -1,0 +1,22 @@
+$kind: http-request
+name: El dueño A intenta acceder a la administración.
+url: https://devsenior-sillon.onrender.com/api/admin/salones
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("El dueño A no puede acceder a administración: 403", function () {
+          pm.response.to.have.status(403);
+      });
+
+      pm.test("La API devuelve el código de acceso denegado", function () {
+          const respuesta = pm.response.json();
+
+          pm.expect(respuesta.codigo).to.eql(403);
+      });
+    language: text/javascript
+order: 6000

@@ -1,0 +1,38 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/publico/salones/salon-inexistente-prueba-999999/chat
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"clienteNombre\": \"Juliana\",\r
+
+    \  \"clienteContacto\": \"3154445566\",\r
+
+    \  \"historial\": [\r
+
+    \    {\r
+
+    \      \"rol\": \"CLIENTE\",\r
+
+    \      \"texto\": \"¿Cuánto cuesta el corte clásico?\"\r
+
+    \    }\r
+
+    \  ]\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Chatbot de salón inexistente devuelve 404", function () {
+          pm.response.to.have.status(404);
+      });
+
+      pm.test("La API devuelve el código de recurso no encontrado", function () {
+          const respuesta = pm.response.json();
+
+          pm.expect(respuesta.codigo).to.eql(404);
+      });
+    language: text/javascript
+order: 3000

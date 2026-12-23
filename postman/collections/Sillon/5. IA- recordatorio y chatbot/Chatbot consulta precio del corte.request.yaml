@@ -1,0 +1,46 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/publico/salones/{{slug_salon_a}}/chat
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"clienteNombre\": \"Juliana\",\r
+
+    \  \"clienteContacto\": \"3154445566\",\r
+
+    \  \"historial\": [\r
+
+    \    {\r
+
+    \      \"rol\": \"CLIENTE\",\r
+
+    \      \"texto\": \"¿Cuánto cuesta el corte clásico?\"\r
+
+    \    }\r
+
+    \  ]\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Chatbot consulta precio: 200 OK", function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("El chatbot responde sin escalar", function () {
+          const respuesta = pm.response.json();
+
+          pm.expect(respuesta.respuesta).to.be.a("string").and.not.empty;
+          pm.expect(respuesta.escalado).to.eql(false);
+          pm.expect(respuesta.solicitudId).to.be.null;
+      });
+
+      pm.test("El chatbot incluye factura de IA", function () {
+          const respuesta = pm.response.json();
+
+          pm.expect(respuesta.factura).to.be.an("object");
+      });
+    language: text/javascript
+order: 5000

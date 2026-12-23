@@ -1,0 +1,29 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/servicios
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"nombre\": \"Servicio no autorizado\",\r
+
+    \  \"descripcion\": \"Prueba de permisos del estilista\",\r
+
+    \  \"duracionMinutos\": 30,\r
+
+    \  \"precio\": 20000\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_mateo}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Mateo no puede crear servicios: 403\", function () {\r
+
+      \    pm.response.to.have.status(403);\r
+
+      });"
+    language: text/javascript
+order: 12307

@@ -1,0 +1,66 @@
+$kind: http-request
+name: Crear servicio Corte clásico.
+url: https://devsenior-sillon.onrender.com/api/servicios
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"nombre\": \"Corte clásico\",\r
+
+    \  \"descripcion\": \"Corte de cabello tradicional\",\r
+
+    \  \"duracionMinutos\": 45,\r
+
+    \  \"precio\": 35000,\r
+
+    \  \"activo\": true\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_salon_a}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Corte clásico devuelve 201\", function () {\r
+
+      \    pm.response.to.have.status(201);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Corte clásico tiene los datos correctos\", function () {\r
+
+      \    const respuesta = pm.response.json();\r
+
+      \r
+
+      \    pm.expect(respuesta.id).to.be.a(\"number\");\r
+
+      \    pm.expect(respuesta.nombre).to.eql(\"Corte clásico\");\r
+
+      \    pm.expect(respuesta.duracionMinutos).to.eql(45);\r
+
+      \    pm.expect(respuesta.precio).to.eql(35000);\r
+
+      });\r
+
+      \r
+
+      if (pm.response.code === 201) {\r
+
+      \    const respuesta = pm.response.json();\r
+
+      \r
+
+      \    if (respuesta.id) {\r
+
+      \        pm.collectionVariables.set(\"servicio_corte_id\", respuesta.id);\r
+
+      \    }\r
+
+      }"
+    language: text/javascript
+order: 1000

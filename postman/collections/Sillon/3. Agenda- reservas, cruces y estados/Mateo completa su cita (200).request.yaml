@@ -1,0 +1,25 @@
+$kind: http-request
+url: https://devsenior-sillon.onrender.com/api/citas/{{cita_valentina_id}}/estado
+method: PATCH
+body:
+  type: json
+  content: "{\r
+
+    \  \"estado\": \"COMPLETADA\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_mateo}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Mateo completa su cita: 200\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      \    pm.expect(pm.response.json().estado).to.eql(\"COMPLETADA\");\r
+
+      });"
+    language: text/javascript
+order: 15000
