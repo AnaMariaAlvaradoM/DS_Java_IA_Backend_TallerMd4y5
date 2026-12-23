@@ -1,5 +1,7 @@
 package com.devsenior.salon.pagos.controller;
 
+import java.util.Map;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,32 +24,25 @@ public class WebhookController {
 
     private final WebhookService webhookService;
 
-    public WebhookController(
-            WebhookService webhookService) {
-
+    public WebhookController(WebhookService webhookService) {
         this.webhookService = webhookService;
     }
 
     @PostMapping("/webhook")
-    public ResponseEntity<String> recibir(
-            @RequestBody
-            String payload,
-            @RequestHeader("Stripe-Signature")
-            String firma) {
+    public ResponseEntity<Map<String, Boolean>> recibir(
+            @RequestBody String payload,
+            @RequestHeader("Stripe-Signature") String firma) {
 
         try {
-            webhookService.procesar(
-                    payload,
-                    firma);
+            boolean procesado =
+                    webhookService.procesarConResultado(payload, firma);
 
-            return ResponseEntity
-                    .ok("");
+            return ResponseEntity.ok(
+                    Map.of("procesado", procesado));
 
         } catch (SignatureVerificationException exception) {
-
-            return ResponseEntity
-                    .badRequest()
-                    .body("Firma inválida");
+            return ResponseEntity.badRequest()
+                    .body(Map.of("procesado", false));
         }
     }
 }

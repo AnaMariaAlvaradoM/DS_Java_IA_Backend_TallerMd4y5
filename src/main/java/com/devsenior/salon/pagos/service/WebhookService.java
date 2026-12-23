@@ -52,49 +52,43 @@ public class WebhookService {
             String firma)
             throws SignatureVerificationException {
 
+        procesarConResultado(payload, firma);
+    }
+
+    @Transactional
+    public boolean procesarConResultado(
+            String payload,
+            String firma)
+            throws SignatureVerificationException {
+
         Event event = stripeClient.constructEvent(
                 payload,
                 firma,
                 webhookSecret);
 
-        if (eventoStripeRepository
-                .existsByStripeEventId(event.getId())) {
-
-            return;
+        if (eventoStripeRepository.existsByStripeEventId(event.getId())) {
+            return false;
         }
 
-        JsonNode objetoStripe =
-                obtenerDataObject(payload);
+        JsonNode objetoStripe = obtenerDataObject(payload);
 
-        if ("checkout.session.completed"
-                .equals(event.getType())) {
-
-            procesarCheckoutCompletado(
-                    objetoStripe);
+        if ("checkout.session.completed".equals(event.getType())) {
+            procesarCheckoutCompletado(objetoStripe);
         }
 
-        if ("customer.subscription.deleted"
-                .equals(event.getType())) {
-
-            procesarSuscripcionCancelada(
-                    objetoStripe);
+        if ("customer.subscription.deleted".equals(event.getType())) {
+            procesarSuscripcionCancelada(objetoStripe);
         }
 
         EventoStripe evento = new EventoStripe();
+        evento.setStripeEventId(event.getId());
+        evento.setTipo(event.getType());
+        evento.setRecibidoEn(LocalDateTime.now());
 
-        evento.setStripeEventId(
-                event.getId());
+        eventoStripeRepository.save(evento);
 
-        evento.setTipo(
-                event.getType());
-
-        evento.setRecibidoEn(
-                LocalDateTime.now());
-
-        eventoStripeRepository.save(
-                evento);
+        return true;
     }
-
     private JsonNode obtenerDataObject(
             String payload) {
 
@@ -134,12 +128,13 @@ public class WebhookService {
                         .path("salonId")
                         .asText(null);
 
-        String tipoCompraTexto =
-                objetoStripe
-                        .path("metadata")
-                        .path("tipoCompra")
-                        .asText(null);
+        JsonNode metadata = objetoStripe.path("metadata");
 
+        String tipoCompraTexto = metadata.path("tipo").asText(null);
+
+        if (tipoCompraTexto == null || tipoCompraTexto.isBlank()) {
+            tipoCompraTexto = metadata.path("tipoCompra").asText(null);
+        }
         if (salonIdTexto == null
                 || tipoCompraTexto == null) {
 
