@@ -100,13 +100,9 @@ public class ServicioWebhook {
             return;
         }
 
-        Map<String, String> metadata = sesion.getMetadata();
-        if (metadata == null || metadata.isEmpty()) {
-            throw new IllegalStateException("La sesión de Stripe no contiene metadata.");
-        }
-
-        Long salonId = parsearSalonId(metadata.get("salonId"));
-        TipoCompra tipoCompra = parsearTipoCompra(metadata.get("tipoCompra"));
+        Map<String, String> metadata = sesion.getMetadata() != null ? sesion.getMetadata() : Map.of();
+        Long salonId = resolverSalonId(sesion, metadata);
+        TipoCompra tipoCompra = resolverTipoCompra(sesion, metadata);
 
         Salon salon = salonRepository.findById(salonId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No se encontró el salón asociado al pago."));
@@ -151,6 +147,45 @@ public class ServicioWebhook {
         }
 
         return tipoEsperado.cast(objeto);
+    }
+
+    private Long resolverSalonId(Session sesion, Map<String, String> metadata) {
+        String salonIdTexto = primerNoVacio(
+                metadata.get("salonId"),
+                metadata.get("salon_id"),
+                sesion.getClientReferenceId()
+        );
+        return parsearSalonId(salonIdTexto);
+    }
+
+    private TipoCompra resolverTipoCompra(Session sesion, Map<String, String> metadata) {
+        String tipoCompraTexto = primerNoVacio(
+                metadata.get("tipoCompra"),
+                metadata.get("tipo_compra"),
+                metadata.get("tipo")
+        );
+        if (tipoCompraTexto != null) {
+            return parsearTipoCompra(tipoCompraTexto);
+        }
+        if ("subscription".equalsIgnoreCase(sesion.getMode())) {
+            return TipoCompra.SUSCRIPCION_PRO;
+        }
+        if ("payment".equalsIgnoreCase(sesion.getMode())) {
+            return TipoCompra.PAQUETE_CREDITOS;
+        }
+        if (sesion.getSubscription() != null && !sesion.getSubscription().isBlank()) {
+            return TipoCompra.SUSCRIPCION_PRO;
+        }
+        throw new IllegalStateException("Falta tipoCompra en la metadata de Stripe.");
+    }
+
+    private String primerNoVacio(String... valores) {
+        for (String valor : valores) {
+            if (valor != null && !valor.isBlank()) {
+                return valor;
+            }
+        }
+        return null;
     }
 
     private Long parsearSalonId(String salonIdTexto) {
