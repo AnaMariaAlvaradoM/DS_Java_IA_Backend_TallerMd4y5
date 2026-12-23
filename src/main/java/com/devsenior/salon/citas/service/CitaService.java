@@ -209,7 +209,7 @@ public class CitaService {
                 .mapToInt(s -> s.getDuracionMinutos())
                 .sum();
         if (duration < 15 || duration > 480)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "La duración del servicio debe estar entre 15 y 480 minutos");
         boolean precioInvalido = servicios.stream()
                 .anyMatch(s -> s.getPrecio() == null || s.getPrecio() < 0);
@@ -220,6 +220,12 @@ public class CitaService {
                     "Uno de los servicios tiene precio inválido");
         }
 
+        if (request.getFecha().isBefore(
+                LocalDate.now(java.time.ZoneId.of("America/Bogota")))) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "No se pueden reservar citas en fechas pasadas");
+        }
 
         if (request.getFecha().getDayOfWeek() == DayOfWeek.SUNDAY
                 && !Boolean.TRUE.equals(salon.getAbreDomingos())) {
