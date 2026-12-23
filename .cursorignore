@@ -1,0 +1,9 @@
+# Secretos y credenciales: nunca indexar ni enviar al contexto de IA
+secrets.properties
+.env
+.env.*
+*.env
+*.key
+*.pem
+*.p12
+*.jks
