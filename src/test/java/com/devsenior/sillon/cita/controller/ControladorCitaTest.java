@@ -1,14 +1,17 @@
 package com.devsenior.sillon.cita.controller;
 
 import com.devsenior.sillon.cita.dto.RespuestaCita;
+import com.devsenior.sillon.cita.dto.RespuestaRecordatorio;
 import com.devsenior.sillon.cita.dto.SolicitudCita;
 import com.devsenior.sillon.cita.model.EstadoCita;
 import com.devsenior.sillon.cita.model.OrigenCita;
 import com.devsenior.sillon.cita.service.CitaService;
+import com.devsenior.sillon.cita.service.RecordatorioService;
 import com.devsenior.sillon.compartido.excepcion.AccionNoPermitidaException;
 import com.devsenior.sillon.compartido.excepcion.ManejadorExcepcionesGlobal;
 import com.devsenior.sillon.compartido.excepcion.RecursoNoEncontradoException;
 import com.devsenior.sillon.compartido.excepcion.ReglaDeNegocioException;
+import com.devsenior.sillon.ia.dto.FacturaIA;
 import com.devsenior.sillon.seguridad.ConfiguracionSeguridad;
 import com.devsenior.sillon.seguridad.FiltroAutenticacionJwt;
 import com.devsenior.sillon.seguridad.ManejadorErroresSeguridad;
@@ -58,6 +61,9 @@ class ControladorCitaTest {
 
     @MockitoBean
     private CitaService citaService;
+
+    @MockitoBean
+    private RecordatorioService recordatorioService;
 
     @MockitoBean
     private ServicioJwt servicioJwt;

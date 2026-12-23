@@ -58,6 +58,7 @@ public class ConfiguracionSeguridad {
                         .requestMatchers(HttpMethod.POST, "/api/servicios").hasRole("DUENO")
                         .requestMatchers(HttpMethod.PUT, "/api/servicios/**").hasRole("DUENO")
                         .requestMatchers(HttpMethod.POST, "/api/citas").hasRole("DUENO")
+                        .requestMatchers(HttpMethod.POST, "/api/citas/*/recordatorio").hasRole("DUENO")
                         .requestMatchers(HttpMethod.GET, "/api/citas").hasAnyRole("DUENO", "ESTILISTA")
                         .requestMatchers(HttpMethod.PATCH, "/api/citas/*/estado").hasAnyRole("DUENO", "ESTILISTA")
                         .anyRequest().authenticated()

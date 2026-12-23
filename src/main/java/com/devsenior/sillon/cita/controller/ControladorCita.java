@@ -1,9 +1,11 @@
 package com.devsenior.sillon.cita.controller;
 
 import com.devsenior.sillon.cita.dto.RespuestaCita;
+import com.devsenior.sillon.cita.dto.RespuestaRecordatorio;
 import com.devsenior.sillon.cita.dto.SolicitudCambioEstado;
 import com.devsenior.sillon.cita.dto.SolicitudCita;
 import com.devsenior.sillon.cita.service.CitaService;
+import com.devsenior.sillon.cita.service.RecordatorioService;
 import com.devsenior.sillon.compartido.configuracion.ConfiguracionOpenApi;
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -32,9 +34,11 @@ import java.util.List;
 public class ControladorCita {
 
     private final CitaService citaService;
+    private final RecordatorioService recordatorioService;
 
-    public ControladorCita(CitaService citaService) {
+    public ControladorCita(CitaService citaService, RecordatorioService recordatorioService) {
         this.citaService = citaService;
+        this.recordatorioService = recordatorioService;
     }
 
     @PostMapping
@@ -74,5 +78,13 @@ public class ControladorCita {
                 solicitud.estado()
         );
         return ResponseEntity.ok(actualizada);
+    }
+
+    @PostMapping("/{id}/recordatorio")
+    public ResponseEntity<RespuestaRecordatorio> generarRecordatorio(
+            @AuthenticationPrincipal UsuarioPrincipal principal,
+            @PathVariable Long id
+    ) {
+        return ResponseEntity.ok(recordatorioService.generarBorrador(principal.getSalonId(), id));
     }
 }
