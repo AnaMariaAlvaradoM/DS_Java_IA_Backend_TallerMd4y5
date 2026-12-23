@@ -42,7 +42,7 @@ import com.devsenior.salon.salon.repository.SalonRepository;
 import com.devsenior.salon.servicios.model.Servicio;
 import com.devsenior.salon.servicios.repository.ServicioRepository;
 
-class ChatServiceTest {
+class ChatbotServiceTest {
 
     private SalonRepository salonRepository;
     private ServicioRepository servicioRepository;
