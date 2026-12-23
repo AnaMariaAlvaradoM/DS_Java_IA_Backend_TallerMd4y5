@@ -15,4 +15,8 @@ public class CheckoutResponse {
     public void setUrl(String url) {
         this.url = url;
     }
+
+    public String getUrlPago() {
+        return url;
+    }
 }
