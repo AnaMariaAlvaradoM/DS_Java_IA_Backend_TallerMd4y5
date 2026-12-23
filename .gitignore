@@ -1,30 +1,14 @@
-### IntelliJ IDEA ###
-out/
-!**/src/main/**/out/
-!**/src/test/**/out/
-.kotlin
+node_modules/
+resultado.json
+notas.csv
 
-### Eclipse ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-bin/
-!**/src/main/**/bin/
-!**/src/test/**/bin/
+# Java
+target/
+*.class
 
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
+# Secretos: nunca se suben
+/secrets.properties
 
-### VS Code ###
-.vscode/
-
-### Mac OS ###
-.DS_Store
+# Material privado de la profe (guía, solución y scripts): NO se sube al repo
+_docente/
+.idea/
