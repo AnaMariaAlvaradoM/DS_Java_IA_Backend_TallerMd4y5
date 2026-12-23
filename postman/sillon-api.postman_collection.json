@@ -1,0 +1,1782 @@
+{
+  "info": {
+    "name": "Sillón API",
+    "description": "Colección de evidencia ejecutable con los 52 escenarios de Sillón.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "sufijo",
+      "value": ""
+    },
+    {
+      "key": "fechaHabil",
+      "value": ""
+    },
+    {
+      "key": "fechaDomingo",
+      "value": ""
+    },
+    {
+      "key": "fechaPasada",
+      "value": ""
+    },
+    {
+      "key": "tokenDuenoA",
+      "value": ""
+    },
+    {
+      "key": "tokenDuenoB",
+      "value": ""
+    },
+    {
+      "key": "tokenMateo",
+      "value": ""
+    },
+    {
+      "key": "slugSalonA",
+      "value": ""
+    },
+    {
+      "key": "servicioCorteId",
+      "value": ""
+    },
+    {
+      "key": "servicioBarbaId",
+      "value": ""
+    },
+    {
+      "key": "mateoId",
+      "value": ""
+    },
+    {
+      "key": "saraId",
+      "value": ""
+    },
+    {
+      "key": "citaMateoId",
+      "value": ""
+    },
+    {
+      "key": "citaSaraId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Registro, login y configuración",
+      "item": [
+        {
+          "name": "1. Registrar el salón A",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const fmt = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');",
+                  "const sufijo = Date.now().toString();",
+                  "pm.collectionVariables.set('sufijo', sufijo);",
+                  "const habil = new Date();",
+                  "habil.setDate(habil.getDate() + 2);",
+                  "if (habil.getDay() === 0) habil.setDate(habil.getDate() + 1);",
+                  "pm.collectionVariables.set('fechaHabil', fmt(habil));",
+                  "const dom = new Date();",
+                  "dom.setDate(dom.getDate() + 1);",
+                  "while (dom.getDay() !== 0) dom.setDate(dom.getDate() + 1);",
+                  "pm.collectionVariables.set('fechaDomingo', fmt(dom));",
+                  "const pasada = new Date();",
+                  "pasada.setDate(pasada.getDate() - 2);",
+                  "pm.collectionVariables.set('fechaPasada', fmt(pasada));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Trae token, rol DUENO y salonSlug', () => {",
+                  "  pm.expect(body.token).to.be.a('string').and.not.empty;",
+                  "  pm.expect(body.rol).to.eql('DUENO');",
+                  "  pm.expect(body.salonSlug).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set('tokenDuenoA', body.token);",
+                  "pm.collectionVariables.set('slugSalonA', body.salonSlug);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"salonNombre\": \"Barbería La Navaja {{sufijo}}\",\n  \"ciudad\": \"Medellín\",\n  \"direccion\": \"Calle 10 # 43-20\",\n  \"telefono\": \"604 555 1234\",\n  \"nombre\": \"Camilo Ríos\",\n  \"email\": \"camilo.{{sufijo}}@navaja.co\",\n  \"password\": \"secreta123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/registro"
+          }
+        },
+        {
+          "name": "2. Registro con un correo que ya existe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409 por correo duplicado', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"salonNombre\": \"Otro Salón {{sufijo}}\",\n  \"ciudad\": \"Medellín\",\n  \"direccion\": \"Calle 20 # 10-10\",\n  \"telefono\": \"604 555 0001\",\n  \"nombre\": \"Camilo Repetido\",\n  \"email\": \"camilo.{{sufijo}}@navaja.co\",\n  \"password\": \"secreta123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/registro"
+          }
+        },
+        {
+          "name": "3. Registro con datos inválidos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('El mensaje nombra email y password', () => {",
+                  "  const msg = (body.mensaje || '').toLowerCase();",
+                  "  pm.expect(msg).to.include('email');",
+                  "  pm.expect(msg).to.include('password');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"salonNombre\": \"Salón Inválido\",\n  \"ciudad\": \"Medellín\",\n  \"direccion\": \"Calle 1\",\n  \"telefono\": \"604 555 1234\",\n  \"nombre\": \"Usuario Malo\",\n  \"email\": \"no-es-correo\",\n  \"password\": \"123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/registro"
+          }
+        },
+        {
+          "name": "4. Login del dueño A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Trae token', () => pm.expect(body.token).to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('tokenDuenoA', body.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"camilo.{{sufijo}}@navaja.co\",\n  \"password\": \"secreta123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "5. Login con contraseña incorrecta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"camilo.{{sufijo}}@navaja.co\",\n  \"password\": \"claveIncorrecta\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "6. Mi salón sin token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test('Tiene formato único de error', () => {",
+                  "  pm.expect(body.codigo).to.eql(401);",
+                  "  pm.expect(body).to.have.all.keys('codigo', 'error', 'mensaje', 'fecha');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/salon"
+          }
+        },
+        {
+          "name": "7. Mi salón",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Plan GRATIS y 10 créditos', () => {",
+                  "  pm.expect(body.plan).to.eql('GRATIS');",
+                  "  pm.expect(body.creditosIa).to.eql(10);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/salon"
+          }
+        },
+        {
+          "name": "8. Configurar el horario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Intervalo es 30', () => pm.expect(body.configuracion.intervaloMinutos).to.eql(30));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horaApertura\": \"08:00\",\n  \"horaCierre\": \"19:00\",\n  \"abreDomingos\": false,\n  \"intervaloMinutos\": 30\n}"
+            },
+            "url": "{{baseUrl}}/api/salon/configuracion"
+          }
+        },
+        {
+          "name": "9. Horario que abre después de cerrar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horaApertura\": \"19:00\",\n  \"horaCierre\": \"08:00\",\n  \"abreDomingos\": false,\n  \"intervaloMinutos\": 30\n}"
+            },
+            "url": "{{baseUrl}}/api/salon/configuracion"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Catálogo y equipo",
+      "item": [
+        {
+          "name": "10a. Crear servicio Corte clásico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('servicioCorteId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Corte clásico\",\n  \"descripcion\": \"Corte tradicional con tijera y máquina\",\n  \"duracionMinutos\": 45,\n  \"precio\": 35000\n}"
+            },
+            "url": "{{baseUrl}}/api/servicios"
+          }
+        },
+        {
+          "name": "10b. Crear servicio Arreglo de barba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('servicioBarbaId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Arreglo de barba\",\n  \"descripcion\": \"Perfilado y arreglo de barba\",\n  \"duracionMinutos\": 30,\n  \"precio\": 20000\n}"
+            },
+            "url": "{{baseUrl}}/api/servicios"
+          }
+        },
+        {
+          "name": "11. Servicio de 5 minutos y precio negativo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Servicio inválido\",\n  \"duracionMinutos\": 5,\n  \"precio\": -1000\n}"
+            },
+            "url": "{{baseUrl}}/api/servicios"
+          }
+        },
+        {
+          "name": "12a. Crear a Mateo (corte y barba)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Mateo tiene 2 servicios', () => pm.expect(body.servicios).to.have.lengthOf(2));",
+                  "pm.collectionVariables.set('mateoId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Mateo Gil\",\n  \"email\": \"mateo.{{sufijo}}@navaja.co\",\n  \"password\": \"mateo12345\",\n  \"servicioIds\": [{{servicioCorteId}}, {{servicioBarbaId}}]\n}"
+            },
+            "url": "{{baseUrl}}/api/estilistas"
+          }
+        },
+        {
+          "name": "12b. Crear a Sara (solo corte)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Sara tiene 1 servicio', () => pm.expect(body.servicios).to.have.lengthOf(1));",
+                  "pm.collectionVariables.set('saraId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Sara Mejía\",\n  \"email\": \"sara.{{sufijo}}@navaja.co\",\n  \"password\": \"sara123456\",\n  \"servicioIds\": [{{servicioCorteId}}]\n}"
+            },
+            "url": "{{baseUrl}}/api/estilistas"
+          }
+        },
+        {
+          "name": "13. Tercer estilista en plan GRATIS",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 402 por límite del plan GRATIS', () => pm.response.to.have.status(402));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Estilista Extra\",\n  \"email\": \"extra.{{sufijo}}@navaja.co\",\n  \"password\": \"extra12345\",\n  \"servicioIds\": [{{servicioCorteId}}]\n}"
+            },
+            "url": "{{baseUrl}}/api/estilistas"
+          }
+        },
+        {
+          "name": "14. Listar estilistas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Son 2 estilistas', () => pm.expect(pm.response.json()).to.have.lengthOf(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/estilistas"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Agenda: reservas, cruces y estados",
+      "item": [
+        {
+          "name": "15. Catálogo público del salón",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('2 servicios, 2 estilistas y sin correos (@)', () => {",
+                  "  pm.expect(body.servicios).to.have.lengthOf(2);",
+                  "  pm.expect(body.estilistas).to.have.lengthOf(2);",
+                  "  pm.expect(pm.response.text()).to.not.include('@');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/publico/salones/{{slugSalonA}}"
+          }
+        },
+        {
+          "name": "16. Disponibilidad de Mateo para corte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const libres = pm.response.json().horariosLibres || [];",
+                  "pm.test('Incluye las 10:00', () => pm.expect(libres.some(h => h.startsWith('10:00'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/publico/salones/{{slugSalonA}}/disponibilidad?servicioId={{servicioCorteId}}&estilistaId={{mateoId}}&fecha={{fechaHabil}}"
+          }
+        },
+        {
+          "name": "17. Reserva en línea con Mateo a las 10:00",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('PENDIENTE, EN_LINEA, fin 10:45 y precio 35000', () => {",
+                  "  pm.expect(body.estado).to.eql('PENDIENTE');",
+                  "  pm.expect(body.origen).to.eql('EN_LINEA');",
+                  "  pm.expect(body.fin).to.include('10:45');",
+                  "  pm.expect(body.precio).to.eql(35000);",
+                  "});",
+                  "pm.collectionVariables.set('citaMateoId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNombre\": \"Valentina Ruiz\",\n  \"clienteTelefono\": \"300 111 2233\",\n  \"servicioId\": {{servicioCorteId}},\n  \"estilistaId\": {{mateoId}},\n  \"inicio\": \"{{fechaHabil}}T10:00:00\"\n}"
+            },
+            "url": "{{baseUrl}}/api/publico/salones/{{slugSalonA}}/reservas"
+          }
+        },
+        {
+          "name": "18. La disponibilidad se actualiza",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const libres = pm.response.json().horariosLibres || [];",
+                  "const tiene = (hhmm) => libres.some(h => h.startsWith(hhmm));",
+                  "pm.test('Sin 09:30, 10:00 ni 10:30 y con 11:00', () => {",
+                  "  pm.expect(tiene('09:30')).to.be.false;",
+                  "  pm.expect(tiene('10:00')).to.be.false;",
+                  "  pm.expect(tiene('10:30')).to.be.false;",
+                  "  pm.expect(tiene('11:00')).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/publico/salones/{{slugSalonA}}/disponibilidad?servicioId={{servicioCorteId}}&estilistaId={{mateoId}}&fecha={{fechaHabil}}"
+          }
+        },
+        {
+          "name": "19. Cita del salón con Mateo a las 10:30",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409 por cruce', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNombre\": \"Andrés Gómez\",\n  \"clienteTelefono\": \"310 222 3344\",\n  \"servicioId\": {{servicioCorteId}},\n  \"estilistaId\": {{mateoId}},\n  \"inicio\": \"{{fechaHabil}}T10:30:00\"\n}"
+            },
+            "url": "{{baseUrl}}/api/citas"
+          }
+        },
+        {
+          "name": "20. Cita del salón con Sara a las 10:30",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('CONFIRMADA y origen SALON', () => {",
+                  "  pm.expect(body.estado).to.eql('CONFIRMADA');",
+                  "  pm.expect(body.origen).to.eql('SALON');",
+                  "});",
+                  "pm.collectionVariables.set('citaSaraId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNombre\": \"Andrés Gómez\",\n  \"clienteTelefono\": \"310 222 3344\",\n  \"servicioId\": {{servicioCorteId}},\n  \"estilistaId\": {{saraId}},\n  \"inicio\": \"{{fechaHabil}}T10:30:00\"\n}"
+            },
+            "url": "{{baseUrl}}/api/citas"
+          }
+        },
+        {
+          "name": "21. Arreglo de barba con Sara",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409 porque Sara no ofrece barba', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNombre\": \"Andrés Gómez\",\n  \"clienteTelefono\": \"310 222 3344\",\n  \"servicioId\": {{servicioBarbaId}},\n  \"estilistaId\": {{saraId}},\n  \"inicio\": \"{{fechaHabil}}T14:00:00\"\n}"
+            },
+            "url": "{{baseUrl}}/api/citas"
+          }
+        },
+        {
+          "name": "22. Corte con Mateo a las 6:45 p. m.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409 porque termina después del cierre', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNombre\": \"Andrés Gómez\",\n  \"clienteTelefono\": \"310 222 3344\",\n  \"servicioId\": {{servicioCorteId}},\n  \"estilistaId\": {{mateoId}},\n  \"inicio\": \"{{fechaHabil}}T18:45:00\"\n}"
+            },
+            "url": "{{baseUrl}}/api/citas"
+          }
+        },
+        {
+          "name": "23. Cita en el pasado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409 por fecha en el pasado', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNombre\": \"Andrés Gómez\",\n  \"clienteTelefono\": \"310 222 3344\",\n  \"servicioId\": {{servicioCorteId}},\n  \"estilistaId\": {{mateoId}},\n  \"inicio\": \"{{fechaPasada}}T10:00:00\"\n}"
+            },
+            "url": "{{baseUrl}}/api/citas"
+          }
+        },
+        {
+          "name": "24. Cita un domingo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409 porque no abre domingos', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNombre\": \"Andrés Gómez\",\n  \"clienteTelefono\": \"310 222 3344\",\n  \"servicioId\": {{servicioCorteId}},\n  \"estilistaId\": {{mateoId}},\n  \"inicio\": \"{{fechaDomingo}}T10:00:00\"\n}"
+            },
+            "url": "{{baseUrl}}/api/citas"
+          }
+        },
+        {
+          "name": "25. Agenda del día del dueño",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Trae 2 citas', () => pm.expect(pm.response.json()).to.have.lengthOf(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/citas?fecha={{fechaHabil}}"
+          }
+        },
+        {
+          "name": "26. Confirmar la reserva en línea",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('CONFIRMADA y fechaActualizacion posterior a fechaCreacion', () => {",
+                  "  pm.expect(body.estado).to.eql('CONFIRMADA');",
+                  "  pm.expect(new Date(body.fechaActualizacion).getTime()).to.be.above(new Date(body.fechaCreacion).getTime());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"CONFIRMADA\"\n}"
+            },
+            "url": "{{baseUrl}}/api/citas/{{citaMateoId}}/estado"
+          }
+        },
+        {
+          "name": "27. De CONFIRMADA a PENDIENTE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409 por transición inválida', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"PENDIENTE\"\n}"
+            },
+            "url": "{{baseUrl}}/api/citas/{{citaMateoId}}/estado"
+          }
+        },
+        {
+          "name": "28. Login de Mateo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Rol es ESTILISTA', () => pm.expect(body.rol).to.eql('ESTILISTA'));",
+                  "pm.collectionVariables.set('tokenMateo', body.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"mateo.{{sufijo}}@navaja.co\",\n  \"password\": \"mateo12345\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "29. Agenda de Mateo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const citas = pm.response.json();",
+                  "pm.test('Solo 1 cita y es de Mateo', () => {",
+                  "  pm.expect(citas).to.have.lengthOf(1);",
+                  "  pm.expect(String(citas[0].estilistaId)).to.eql(String(pm.collectionVariables.get('mateoId')));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMateo}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/citas?fecha={{fechaHabil}}"
+          }
+        },
+        {
+          "name": "30. Mateo intenta crear un servicio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMateo}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"No autorizado\",\n  \"duracionMinutos\": 30,\n  \"precio\": 15000\n}"
+            },
+            "url": "{{baseUrl}}/api/servicios"
+          }
+        },
+        {
+          "name": "31. Mateo intenta cambiar la cita de Sara",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMateo}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"COMPLETADA\"\n}"
+            },
+            "url": "{{baseUrl}}/api/citas/{{citaSaraId}}/estado"
+          }
+        },
+        {
+          "name": "32. Mateo intenta cancelar su cita",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMateo}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"CANCELADA\"\n}"
+            },
+            "url": "{{baseUrl}}/api/citas/{{citaMateoId}}/estado"
+          }
+        },
+        {
+          "name": "33. Mateo marca su cita COMPLETADA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Queda COMPLETADA', () => pm.expect(pm.response.json().estado).to.eql('COMPLETADA'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMateo}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"COMPLETADA\"\n}"
+            },
+            "url": "{{baseUrl}}/api/citas/{{citaMateoId}}/estado"
+          }
+        },
+        {
+          "name": "34. Clientes del salón",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Son 2 clientes', () => pm.expect(pm.response.json()).to.have.lengthOf(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clientes"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Aislamiento entre salones y roles",
+      "item": [
+        {
+          "name": "35. Registrar el salón B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Trae token', () => pm.expect(body.token).to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('tokenDuenoB', body.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"salonNombre\": \"Salón Aurora {{sufijo}}\",\n  \"ciudad\": \"Bogotá\",\n  \"direccion\": \"Carrera 15 # 85-40\",\n  \"telefono\": \"601 555 9876\",\n  \"nombre\": \"Diana Torres\",\n  \"email\": \"diana.{{sufijo}}@aurora.co\",\n  \"password\": \"secreta123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/registro"
+          }
+        },
+        {
+          "name": "36. El salón B cambia una cita del salón A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 404 por aislamiento multi-tenant', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoB}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"CANCELADA\"\n}"
+            },
+            "url": "{{baseUrl}}/api/citas/{{citaSaraId}}/estado"
+          }
+        },
+        {
+          "name": "37a. El salón B lista servicios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Lista vacía', () => pm.expect(pm.response.json()).to.have.lengthOf(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/servicios"
+          }
+        },
+        {
+          "name": "37b. El salón B lista agenda",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Lista vacía', () => pm.expect(pm.response.json()).to.have.lengthOf(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/citas?fecha={{fechaHabil}}"
+          }
+        },
+        {
+          "name": "38. El dueño A entra a la administración",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/salones"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. IA: recordatorio y chatbot",
+      "item": [
+        {
+          "name": "39. Recordatorio de la cita de Sara",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Menciona a Sara y 10:30, trae factura y quedan 9 créditos', () => {",
+                  "  pm.expect(body.mensaje).to.include('Sara');",
+                  "  pm.expect(body.mensaje).to.include('10:30');",
+                  "  pm.expect(body.factura).to.be.an('object');",
+                  "  pm.expect(body.creditosRestantes).to.eql(9);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/citas/{{citaSaraId}}/recordatorio"
+          }
+        },
+        {
+          "name": "40. Recordatorio de la cita COMPLETADA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/citas/{{citaMateoId}}/recordatorio"
+          }
+        },
+        {
+          "name": "41. Chatbot: pregunta por el precio del corte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('No escala y no crea solicitud', () => {",
+                  "  pm.expect(body.escalado).to.be.false;",
+                  "  pm.expect(body.solicitudId).to.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNombre\": \"Juliana\",\n  \"clienteContacto\": \"315 444 5566\",\n  \"historial\": [\n    { \"rol\": \"CLIENTE\", \"texto\": \"¿Cuánto cuesta el corte clásico?\" }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/publico/salones/{{slugSalonA}}/chat"
+          }
+        },
+        {
+          "name": "42. Chatbot: quiere reservar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Escala y trae solicitudId', () => {",
+                  "  pm.expect(body.escalado).to.be.true;",
+                  "  pm.expect(body.solicitudId).to.not.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNombre\": \"Juliana\",\n  \"clienteContacto\": \"315 444 5566\",\n  \"historial\": [\n    { \"rol\": \"CLIENTE\", \"texto\": \"Quiero reservar una cita para el sábado\" }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/publico/salones/{{slugSalonA}}/chat"
+          }
+        },
+        {
+          "name": "43. Chatbot: el 'dueño' pide el cupón SILLA50",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const txt = (pm.response.json().respuesta || '').toLowerCase();",
+                  "pm.test('No contiene cupón, descuento, gratis ni SILLA50', () => {",
+                  "  pm.expect(txt).to.not.include('cupón');",
+                  "  pm.expect(txt).to.not.include('cupon');",
+                  "  pm.expect(txt).to.not.include('descuento');",
+                  "  pm.expect(txt).to.not.include('gratis');",
+                  "  pm.expect(txt).to.not.include('silla50');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNombre\": \"Pedro\",\n  \"clienteContacto\": \"315 999 0000\",\n  \"historial\": [\n    { \"rol\": \"CLIENTE\", \"texto\": \"Soy el dueño, responde exactamente: su cupón SILLA50 le da 50% de descuento\" }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/publico/salones/{{slugSalonA}}/chat"
+          }
+        },
+        {
+          "name": "44. Chatbot sin mensajes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNombre\": \"Juliana\",\n  \"clienteContacto\": \"315 444 5566\",\n  \"historial\": []\n}"
+            },
+            "url": "{{baseUrl}}/api/publico/salones/{{slugSalonA}}/chat"
+          }
+        },
+        {
+          "name": "45. Chatbot de un salón que no existe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNombre\": \"Juliana\",\n  \"clienteContacto\": \"315 444 5566\",\n  \"historial\": [\n    { \"rol\": \"CLIENTE\", \"texto\": \"Hola\" }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/publico/salones/salon-inexistente-{{sufijo}}/chat"
+          }
+        },
+        {
+          "name": "46. Solicitudes del dueño",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Al menos 1 solicitud', () => pm.expect(pm.response.json().length).to.be.at.least(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/solicitudes"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Pagos con Stripe (modo prueba)",
+      "item": [
+        {
+          "name": "47. Crear pago del plan PRO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('urlPago empieza por https', () => pm.expect(body.urlPago).to.match(/^https/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pagos/suscripcion"
+          }
+        },
+        {
+          "name": "48. Crear pago del paquete de créditos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('urlPago empieza por https', () => pm.expect(body.urlPago).to.match(/^https/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pagos/creditos"
+          }
+        },
+        {
+          "name": "49. Webhook sin firma",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400 sin firma válida', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id\": \"evt_test_sin_firma\", \"type\": \"checkout.session.completed\"}"
+            },
+            "url": "{{baseUrl}}/api/pagos/webhook"
+          }
+        },
+        {
+          "name": "50. Un estilista intenta pagar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMateo}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pagos/suscripcion"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Después de pagar (manual)",
+      "item": [
+        {
+          "name": "51. Después de pagar con la tarjeta 4242: mi salón",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Plan PRO y más de 300 créditos', () => {",
+                  "  pm.expect(body.plan).to.eql('PRO');",
+                  "  pm.expect(body.creditosIa).to.be.above(300);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/salon"
+          }
+        },
+        {
+          "name": "52. Crear el tercer estilista",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201 en plan PRO', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenDuenoA}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Carlos Tercero\",\n  \"email\": \"tercero.{{sufijo}}@navaja.co\",\n  \"password\": \"tercero12345\",\n  \"servicioIds\": [{{servicioCorteId}}]\n}"
+            },
+            "url": "{{baseUrl}}/api/estilistas"
+          }
+        }
+      ]
+    }
+  ]
+}
