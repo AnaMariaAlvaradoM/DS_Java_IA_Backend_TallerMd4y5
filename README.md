@@ -98,3 +98,14 @@ La API queda disponible en `http://localhost:8080`.
 - **Validación de cruces en el servicio**: la regla de no solapar
   citas vive en la capa de negocio, no en el controlador, para que
   se aplique igual sin importar el punto de entrada.
+## Produccion
+
+- **URL de produccion (Render):** https://ds-java-ia-backend-tallermd4y5-b8ez.onrender.com
+- **Swagger UI:** https://ds-java-ia-backend-tallermd4y5-b8ez.onrender.com/swagger-ui.html
+- **Especificacion OpenAPI JSON:** https://ds-java-ia-backend-tallermd4y5-b8ez.onrender.com/v3/api-docs
+
+## Integraciones
+
+- **Pagos con Stripe:** checkout y confirmacion asincrona mediante
+  webhook en `/api/pagos/webhook`.
+- **IA:** chatbot de atencion y generacion de recordatorios de citas.
