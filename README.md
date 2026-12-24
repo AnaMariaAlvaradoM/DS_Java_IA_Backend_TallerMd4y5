@@ -110,7 +110,7 @@ El detalle de cada ruta, con ejemplos de petición y respuesta, está en Swagger
 
 - Funciona en local con MySQL y Swagger.
 - Código publicado en este repositorio, sin claves ni archivos de configuración personales.
-- Despliegue propio en la nube: pendiente.
+- Despliegue propio en la nube: https://sillon-yanet.onrender.com (Swagger: https://sillon-yanet.onrender.com/swagger-ui.html)
 
 ## Próximos pasos
 
