@@ -1,0 +1,11 @@
+target/
+.git/
+.github/
+secrets.properties
+postman/
+*.md
+resultado.json
+notas.csv
+_docente/
+.idea/
+*.iml
