@@ -1,12 +1,11 @@
 package com.devsenior.sillon.compartido;
 
 import java.time.Clock;
-import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -88,6 +87,13 @@ public class ManejadorErrores {
         return responder(HttpStatus.BAD_REQUEST, "El valor de " + ex.getName() + " no es válido");
     }
 
+    /** Dos peticiones simultáneas pueden pasar la revisión de duplicados: la base de datos rechaza la segunda. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorRespuesta> datoRepetido(DataIntegrityViolationException ex) {
+        log.warn("La base de datos rechazó un registro", ex);
+        return responder(HttpStatus.CONFLICT, "El dato ya existe o choca con otro registro");
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorRespuesta> inesperado(Exception ex) {
         // Spring ya asigna un código a errores como una ruta inexistente (404) o un método no permitido (405)
@@ -104,8 +110,6 @@ public class ManejadorErrores {
     }
 
     private ResponseEntity<ErrorRespuesta> responder(HttpStatus estado, String mensaje) {
-        LocalDateTime fecha = LocalDateTime.now(reloj).truncatedTo(ChronoUnit.SECONDS);
-        return ResponseEntity.status(estado)
-                .body(new ErrorRespuesta(estado.value(), estado.getReasonPhrase(), mensaje, fecha));
+        return ResponseEntity.status(estado).body(ErrorRespuesta.de(estado, mensaje, reloj));
     }
 }

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -108,6 +109,13 @@ class ManejadorErroresTest {
                 .andExpect(jsonPath("$.mensaje").value(not(containsString("detalle interno"))));
     }
 
+    @Test
+    void unDatoRepetidoEnLaBaseResponde409SinDetallesInternos() throws Exception {
+        mockMvc.perform(get("/prueba/errores/dato-repetido"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensaje").value(not(containsString("detalle interno"))));
+    }
+
     record Datos(@Email(message = "no es un correo válido") String email,
             @Size(min = 8, message = "es muy corta") String password) {
     }
@@ -126,6 +134,7 @@ class ManejadorErroresTest {
                 case "credenciales-invalidas" -> new CredencialesInvalidasException(mensaje);
                 case "firma-invalida" -> new FirmaInvalidaException(mensaje);
                 case "pasarela" -> new PasarelaException(mensaje);
+                case "dato-repetido" -> new DataIntegrityViolationException("detalle interno");
                 default -> new IllegalStateException("detalle interno");
             };
         }
