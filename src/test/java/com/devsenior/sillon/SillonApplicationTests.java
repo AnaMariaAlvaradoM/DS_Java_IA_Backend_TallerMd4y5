@@ -1,4 +1,4 @@
-package com.devsenior.Sillon;
+package com.devsenior.sillon;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
