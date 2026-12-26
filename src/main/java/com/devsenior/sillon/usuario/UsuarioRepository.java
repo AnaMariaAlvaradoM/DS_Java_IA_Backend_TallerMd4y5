@@ -1,5 +1,6 @@
 package com.devsenior.sillon.usuario;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -12,4 +13,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     Optional<Usuario> findByEmail(String email);
 
     boolean existsByEmail(String email);
+
+    long countBySalonIdAndRol(Long salonId, Rol rol);
+
+    /** Trae los servicios en la misma consulta, para no hacer una por cada estilista. */
+    @EntityGraph(attributePaths = "servicios")
+    List<Usuario> findBySalonIdAndRolOrderById(Long salonId, Rol rol);
 }
