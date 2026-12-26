@@ -14,6 +14,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     boolean existsByEmail(String email);
 
+    Optional<Usuario> findByIdAndSalonIdAndRol(Long id, Long salonId, Rol rol);
+
     long countBySalonIdAndRol(Long salonId, Rol rol);
 
     /** Trae los servicios en la misma consulta, para no hacer una por cada estilista. */
