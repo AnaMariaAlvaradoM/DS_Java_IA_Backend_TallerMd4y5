@@ -53,7 +53,8 @@ class ManejadorErroresTest {
             "accion-no-permitida, 403, Forbidden",
             "credenciales-invalidas, 401, Unauthorized",
             "firma-invalida, 400, Bad Request",
-            "pasarela, 502, Bad Gateway"
+            "pasarela, 502, Bad Gateway",
+            "ia-no-disponible, 503, Service Unavailable"
     })
     void cadaExcepcionRespondeConSuCodigoYLosCuatroCampos(String caso, int codigo, String error) throws Exception {
         mockMvc.perform(get("/prueba/errores/" + caso))
@@ -134,6 +135,7 @@ class ManejadorErroresTest {
                 case "credenciales-invalidas" -> new CredencialesInvalidasException(mensaje);
                 case "firma-invalida" -> new FirmaInvalidaException(mensaje);
                 case "pasarela" -> new PasarelaException(mensaje);
+                case "ia-no-disponible" -> new IaNoDisponibleException(mensaje);
                 case "dato-repetido" -> new DataIntegrityViolationException("detalle interno");
                 default -> new IllegalStateException("detalle interno");
             };

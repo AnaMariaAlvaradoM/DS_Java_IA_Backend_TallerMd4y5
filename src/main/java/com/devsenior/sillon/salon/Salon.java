@@ -2,6 +2,8 @@ package com.devsenior.sillon.salon;
 
 import java.time.LocalDateTime;
 
+import org.hibernate.annotations.DynamicUpdate;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
@@ -12,8 +14,12 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** Un salón es un inquilino de Sillón: todo dato privado pertenece a uno. */
+/**
+ * Un salón es un inquilino de Sillón: todo dato privado pertenece a uno. DynamicUpdate guarda solo las columnas que
+ * cambiaron: así, configurar el horario no pisa un crédito que se consumió al mismo tiempo.
+ */
 @Entity
+@DynamicUpdate
 @Table(name = "salones")
 public class Salon {
 
