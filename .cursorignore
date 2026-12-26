@@ -1,0 +1,12 @@
+# Secretos: Cursor no debe leerlos ni indexarlos
+secrets.properties
+.env
+.env.*
+
+# Llaves y certificados
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
