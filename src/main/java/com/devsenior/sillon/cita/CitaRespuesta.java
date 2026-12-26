@@ -14,4 +14,10 @@ public record CitaRespuesta(Long id, LocalDateTime inicio, LocalDateTime fin, Es
                 cita.getCliente().getTelefono(), cita.getNota(), cita.getFechaCreacion(),
                 cita.getFechaActualizacion());
     }
+
+    /** La misma respuesta, pero con el nombre que escribió quien reserva. */
+    CitaRespuesta conClienteNombre(String nombre) {
+        return new CitaRespuesta(id, inicio, fin, estado, origen, precio, servicioId, servicioNombre, estilistaId,
+                estilistaNombre, nombre, clienteTelefono, nota, fechaCreacion, fechaActualizacion);
+    }
 }

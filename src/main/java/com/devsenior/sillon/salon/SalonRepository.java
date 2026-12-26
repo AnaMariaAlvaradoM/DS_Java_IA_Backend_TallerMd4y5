@@ -21,4 +21,9 @@ public interface SalonRepository extends JpaRepository<Salon, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Salon s where s.id = :id")
     Optional<Salon> buscarConBloqueo(@Param("id") Long id);
+
+    /** Igual que buscarConBloqueo, para las rutas públicas que ubican el salón por su slug. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from Salon s where s.slug = :slug")
+    Optional<Salon> buscarPorSlugConBloqueo(@Param("slug") String slug);
 }

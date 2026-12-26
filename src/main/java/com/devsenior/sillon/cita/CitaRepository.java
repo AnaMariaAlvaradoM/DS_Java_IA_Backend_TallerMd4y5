@@ -26,4 +26,8 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
     /** Hay cruce si otra cita empieza antes del fin de la nueva y termina después de su inicio. */
     boolean existsBySalonIdAndEstilistaIdAndEstadoInAndInicioLessThanAndFinGreaterThan(Long salonId,
             Long estilistaId, Collection<EstadoCita> estados, LocalDateTime fin, LocalDateTime inicio);
+
+    /** Citas de un estilista que ocupan algún momento entre desde y hasta. */
+    List<Cita> findBySalonIdAndEstilistaIdAndEstadoInAndInicioLessThanAndFinGreaterThan(Long salonId,
+            Long estilistaId, Collection<EstadoCita> estados, LocalDateTime hasta, LocalDateTime desde);
 }

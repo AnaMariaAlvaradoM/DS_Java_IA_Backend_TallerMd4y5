@@ -51,8 +51,37 @@ public class CitaServicio {
     public CitaRespuesta agendarDesdeSalon(Long salonId, CitaPeticion peticion) {
         // El bloqueo va primero: dos peticiones para la misma hora se atienden de a una
         Salon salon = salonRepository.buscarConBloqueo(salonId)
-                .orElseThrow(() -> new NoEncontradoException("El salón no existe"));
+                .orElseThrow(CitaServicio::salonNoEncontrado);
         return agendar(salon, peticion, EstadoCita.CONFIRMADA, OrigenCita.SALON);
+    }
+
+    /**
+     * Nace PENDIENTE porque el dueño todavía no la ha revisado. La respuesta muestra el nombre que escribió
+     * quien reserva, no el guardado: si no, cualquiera podría averiguar de quién es un teléfono.
+     */
+    @Transactional
+    public CitaRespuesta reservarEnLinea(String slug, CitaPeticion peticion) {
+        Salon salon = salonRepository.buscarPorSlugConBloqueo(slug).orElseThrow(CitaServicio::salonNoEncontrado);
+        return agendar(salon, peticion, EstadoCita.PENDIENTE, OrigenCita.EN_LINEA)
+                .conClienteNombre(peticion.clienteNombre().strip());
+    }
+
+    /** Horas libres de un estilista para un servicio. Un día cerrado o pasado devuelve la lista vacía. */
+    @Transactional(readOnly = true)
+    public DisponibilidadRespuesta disponibilidad(String slug, Long servicioId, Long estilistaId, LocalDate fecha) {
+        Salon salon = salonRepository.findBySlug(slug).orElseThrow(CitaServicio::salonNoEncontrado);
+        Servicio servicio = buscarServicio(salon, servicioId);
+        Usuario estilista = buscarEstilistaQueOfrece(salon, estilistaId, servicio);
+        List<Intervalo> ocupados = citaRepository
+                .findBySalonIdAndEstilistaIdAndEstadoInAndInicioLessThanAndFinGreaterThan(salon.getId(),
+                        estilista.getId(), EstadoCita.queOcupanAgenda(), fecha.plusDays(1).atStartOfDay(),
+                        fecha.atStartOfDay())
+                .stream()
+                .map(cita -> new Intervalo(cita.getInicio(), cita.getFin()))
+                .toList();
+        return new DisponibilidadRespuesta(fecha, servicio.getNombre(), estilista.getNombre(),
+                servicio.getDuracionMinutos(), reglasAgenda.horariosLibres(salon.getConfiguracion(), fecha,
+                        servicio.getDuracionMinutos(), ocupados, ahora()));
     }
 
     /** El dueño ve todas las citas del día; el estilista, solo las suyas. */
@@ -85,16 +114,8 @@ public class CitaServicio {
 
     /** Único camino para crear una cita. El orden de las revisiones es el de la guía del proyecto. */
     private CitaRespuesta agendar(Salon salon, CitaPeticion peticion, EstadoCita estado, OrigenCita origen) {
-        Servicio servicio = servicioRepository.findByIdAndSalonId(peticion.servicioId(), salon.getId())
-                .filter(Servicio::isActivo)
-                .orElseThrow(() -> new NoEncontradoException("El servicio no existe"));
-        Usuario estilista = usuarioRepository
-                .findByIdAndSalonIdAndRol(peticion.estilistaId(), salon.getId(), Rol.ESTILISTA)
-                .filter(Usuario::isActivo)
-                .orElseThrow(() -> new NoEncontradoException("El estilista no existe"));
-        if (!estilista.ofrece(servicio.getId())) {
-            throw new ReglaNegocioException(estilista.getNombre() + " no ofrece " + servicio.getNombre());
-        }
+        Servicio servicio = buscarServicio(salon, peticion.servicioId());
+        Usuario estilista = buscarEstilistaQueOfrece(salon, peticion.estilistaId(), servicio);
 
         Intervalo horario = new Intervalo(peticion.inicio(),
                 peticion.inicio().plusMinutes(servicio.getDuracionMinutos()));
@@ -113,6 +134,23 @@ public class CitaServicio {
                 origen, peticion.nota(), ahora)));
     }
 
+    private Servicio buscarServicio(Salon salon, Long servicioId) {
+        return servicioRepository.findByIdAndSalonId(servicioId, salon.getId())
+                .filter(Servicio::isActivo)
+                .orElseThrow(() -> new NoEncontradoException("El servicio no existe"));
+    }
+
+    private Usuario buscarEstilistaQueOfrece(Salon salon, Long estilistaId, Servicio servicio) {
+        Usuario estilista = usuarioRepository
+                .findByIdAndSalonIdAndRol(estilistaId, salon.getId(), Rol.ESTILISTA)
+                .filter(Usuario::isActivo)
+                .orElseThrow(() -> new NoEncontradoException("El estilista no existe"));
+        if (!estilista.ofrece(servicio.getId())) {
+            throw new ReglaNegocioException(estilista.getNombre() + " no ofrece " + servicio.getNombre());
+        }
+        return estilista;
+    }
+
     private static void validarPermisoDelEstilista(UsuarioPrincipal usuario, Cita cita, EstadoCita destino) {
         if (!cita.getEstilista().getId().equals(usuario.getId())) {
             throw citaNoEncontrada();
@@ -120,6 +158,10 @@ public class CitaServicio {
         if (destino != EstadoCita.COMPLETADA && destino != EstadoCita.NO_ASISTIO) {
             throw new AccionNoPermitidaException("Un estilista solo puede marcar COMPLETADA o NO_ASISTIO");
         }
+    }
+
+    private static NoEncontradoException salonNoEncontrado() {
+        return new NoEncontradoException("El salón no existe");
     }
 
     private static NoEncontradoException citaNoEncontrada() {
