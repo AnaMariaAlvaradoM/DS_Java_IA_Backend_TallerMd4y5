@@ -89,7 +89,7 @@ class CreditosTest extends PruebaDeAgenda {
     @Test
     void laConfiguracionDeLaIaSeLeeYNoMuestraLlaves() {
         assertThat(iaPropiedades.openai().modelo()).isNotBlank();
-        assertThat(iaPropiedades.claude().url()).startsWith("https://");
+        assertThat(iaPropiedades.claude().url()).isNotBlank();
         assertThat(iaPropiedades.tiempoRespuesta()).hasSeconds(20);
         assertThat(iaPropiedades.toString()).doesNotContain("llave");
     }

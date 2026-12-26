@@ -25,9 +25,11 @@ import jakarta.validation.Valid;
 public class CitaControlador {
 
     private final CitaServicio citaServicio;
+    private final RecordatorioServicio recordatorioServicio;
 
-    public CitaControlador(CitaServicio citaServicio) {
+    public CitaControlador(CitaServicio citaServicio, RecordatorioServicio recordatorioServicio) {
         this.citaServicio = citaServicio;
+        this.recordatorioServicio = recordatorioServicio;
     }
 
     @PostMapping
@@ -48,5 +50,12 @@ public class CitaControlador {
     public CitaRespuesta cambiarEstado(@AuthenticationPrincipal UsuarioPrincipal usuario,
             @PathVariable("id") Long id, @Valid @RequestBody EstadoPeticion peticion) {
         return citaServicio.cambiarEstado(usuario, id, peticion.estado());
+    }
+
+    /** Borrador de WhatsApp redactado por la IA. Gasta un crédito. */
+    @PostMapping("/{id}/recordatorio")
+    public RecordatorioRespuesta recordar(@AuthenticationPrincipal UsuarioPrincipal usuario,
+            @PathVariable("id") Long id) {
+        return recordatorioServicio.generar(usuario.getSalonId(), id);
     }
 }

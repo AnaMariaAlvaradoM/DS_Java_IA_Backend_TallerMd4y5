@@ -61,7 +61,8 @@ public class ReglasAgenda {
         return configuracion.isAbreDomingos() || dia.getDayOfWeek() != DayOfWeek.SUNDAY;
     }
 
-    private static String describirHora(LocalTime hora) {
+    /** Ejemplo: "10:30 a. m.", con espacios normales. */
+    static String describirHora(LocalTime hora) {
         int doce = hora.getHour() % 12 == 0 ? 12 : hora.getHour() % 12;
         return "%d:%02d %s".formatted(doce, hora.getMinute(), hora.getHour() < 12 ? "a. m." : "p. m.");
     }

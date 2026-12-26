@@ -112,6 +112,16 @@ public class CitaServicio {
         return CitaRespuesta.de(citaRepository.saveAndFlush(cita));
     }
 
+    /** Solo se recuerda una cita que sigue en pie: PENDIENTE o CONFIRMADA. */
+    @Transactional(readOnly = true)
+    DatosRecordatorio datosParaRecordatorio(Long salonId, Long citaId) {
+        Cita cita = citaRepository.findByIdAndSalonId(citaId, salonId).orElseThrow(CitaServicio::citaNoEncontrada);
+        if (!cita.getEstado().ocupaAgenda()) {
+            throw new ReglaNegocioException("No se puede recordar una cita " + cita.getEstado());
+        }
+        return DatosRecordatorio.de(cita);
+    }
+
     /** Único camino para crear una cita. El orden de las revisiones es el de la guía del proyecto. */
     private CitaRespuesta agendar(Salon salon, CitaPeticion peticion, EstadoCita estado, OrigenCita origen) {
         Servicio servicio = buscarServicio(salon, peticion.servicioId());
