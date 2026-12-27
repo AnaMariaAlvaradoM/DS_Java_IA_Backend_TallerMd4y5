@@ -7,11 +7,16 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.devsenior.sillon.compartido.SwaggerConfig;
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 /** El salón siempre es el del usuario autenticado, nunca uno pedido por id. */
+@Tag(name = "2 Mi salón")
+@SecurityRequirement(name = SwaggerConfig.TOKEN)
 @RestController
 @RequestMapping("/api/salon")
 public class SalonControlador {

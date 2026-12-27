@@ -6,7 +6,14 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.devsenior.sillon.compartido.SwaggerConfig;
+
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 /** Única ruta que ve varios salones: SeguridadConfig solo deja entrar al ADMIN de la plataforma. */
+@Tag(name = "9 Administración")
+@SecurityRequirement(name = SwaggerConfig.TOKEN)
 @RestController
 @RequestMapping("/api/admin/salones")
 public class AdminControlador {

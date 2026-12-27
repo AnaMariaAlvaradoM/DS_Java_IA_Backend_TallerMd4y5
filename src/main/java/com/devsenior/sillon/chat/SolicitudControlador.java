@@ -9,8 +9,14 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.devsenior.sillon.compartido.SwaggerConfig;
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+@Tag(name = "8 Solicitudes")
+@SecurityRequirement(name = SwaggerConfig.TOKEN)
 @RestController
 @RequestMapping("/api/solicitudes")
 public class SolicitudControlador {

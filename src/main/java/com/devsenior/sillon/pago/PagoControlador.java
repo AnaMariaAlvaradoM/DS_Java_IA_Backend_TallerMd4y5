@@ -9,10 +9,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.devsenior.sillon.compartido.SwaggerConfig;
 import com.devsenior.sillon.seguridad.UsuarioPrincipal;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Pattern;
 
+@Tag(name = "7 Pagos")
 @RestController
 @RequestMapping("/api/pagos")
 public class PagoControlador {
@@ -25,11 +29,13 @@ public class PagoControlador {
         this.webhookServicio = webhookServicio;
     }
 
+    @SecurityRequirement(name = SwaggerConfig.TOKEN)
     @PostMapping("/suscripcion")
     public SesionPagoRespuesta pagarSuscripcion(@AuthenticationPrincipal UsuarioPrincipal usuario) {
         return pagoServicio.pagarSuscripcion(usuario);
     }
 
+    @SecurityRequirement(name = SwaggerConfig.TOKEN)
     @PostMapping("/creditos")
     public SesionPagoRespuesta pagarCreditos(@AuthenticationPrincipal UsuarioPrincipal usuario) {
         return pagoServicio.pagarCreditos(usuario);

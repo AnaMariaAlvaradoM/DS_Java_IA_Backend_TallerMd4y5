@@ -18,9 +18,11 @@ import com.devsenior.sillon.cita.CitaRespuesta;
 import com.devsenior.sillon.cita.CitaServicio;
 import com.devsenior.sillon.cita.DisponibilidadRespuesta;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 /** Rutas sin inicio de sesión: el salón se ubica por su slug. */
+@Tag(name = "0 Público")
 @RestController
 @RequestMapping("/api/publico/salones/{slug}")
 public class PublicoControlador {

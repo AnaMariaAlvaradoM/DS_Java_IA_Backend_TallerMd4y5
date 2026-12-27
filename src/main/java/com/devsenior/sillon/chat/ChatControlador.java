@@ -6,9 +6,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 /** Ruta sin inicio de sesión: el salón se ubica por su slug. */
+@Tag(name = "0 Público")
 @RestController
 @RequestMapping("/api/publico/salones/{slug}/chat")
 public class ChatControlador {
