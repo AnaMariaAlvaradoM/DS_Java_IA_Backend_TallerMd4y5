@@ -16,6 +16,9 @@ import tools.jackson.databind.JsonNode;
 @Order(1)
 class ProveedorOpenAi extends ProveedorHttp {
 
+    /** Refuerza el formato JSON que pide el prompt. El prompt debe describir el objeto. */
+    private static final Map<String, String> SOLO_JSON = Map.of("type", "json_object");
+
     ProveedorOpenAi(RestClient clienteIa, IaPropiedades propiedades) {
         super(clienteIa, propiedades.openai());
     }
@@ -40,7 +43,7 @@ class ProveedorOpenAi extends ProveedorHttp {
         List<Map<String, String>> mensajes = new ArrayList<>();
         mensajes.add(Map.of("role", "system", "content", solicitud.instrucciones()));
         mensajes.addAll(mensajes(solicitud));
-        return Map.of("model", modelo, "messages", mensajes);
+        return Map.of("model", modelo, "messages", mensajes, "response_format", SOLO_JSON);
     }
 
     @Override

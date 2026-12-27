@@ -89,6 +89,16 @@ class ProveedoresIaTest {
     }
 
     @Test
+    void aGeminiSeLePideResponderSiempreEnJson() {
+        respuesta = """
+                {"choices":[{"message":{"role":"assistant","content":"{}"}}]}""";
+
+        gemini(LLAVE).generar(SOLICITUD);
+
+        assertThat(recibido.path("response_format").path("type").asString("")).isEqualTo("json_object");
+    }
+
+    @Test
     void claudeUsaSuFormatoYSoloLeeLosBloquesDeTexto() {
         respuesta = """
                 {"content":[{"type":"thinking","thinking":"razonando"},{"type":"text","text":"Con gusto"}],
