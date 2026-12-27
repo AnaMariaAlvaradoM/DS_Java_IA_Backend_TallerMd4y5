@@ -67,3 +67,7 @@ Sin llave de Gemini, las rutas de IA responden 503 y no se cobra ningún crédit
 ## Si Sillón tuviera 500 salones
 Módulo de agenda y reserva de citas junto con la capa de base de datos (aislamiento multi-tenant + concurrencia)
 la IA o el panel de métricas pueden tolerar segundos de latencia o degradarse sin parar el negocio, pero una doble cita o una fuga de datos entre salones rompe la operación diaria en el acto.
+## Declaracion
+Implementé el backend de Sillón con control de roles, aislamiento entre salones y agenda sin cruces.
+Lo más retador fue validar las transiciones de estado de citas y preparar el flujo de pagos/webhook con Stripe.
+Para probarlo, levanta el servicio y ejecuta la colección en postman/sillon.postman_collection.json.
