@@ -13,16 +13,18 @@ import jakarta.validation.Valid;
 @RequestMapping("/api/auth")
 public class AuthControlador {
 
+    private final RegistroServicio registroServicio;
     private final AuthServicio authServicio;
 
-    public AuthControlador(AuthServicio authServicio) {
+    public AuthControlador(RegistroServicio registroServicio, AuthServicio authServicio) {
+        this.registroServicio = registroServicio;
         this.authServicio = authServicio;
     }
 
     @PostMapping("/registro")
     @ResponseStatus(HttpStatus.CREATED)
     public AuthRespuesta registrar(@Valid @RequestBody RegistroPeticion peticion) {
-        return authServicio.registrar(peticion);
+        return registroServicio.registrar(peticion);
     }
 
     @PostMapping("/login")
