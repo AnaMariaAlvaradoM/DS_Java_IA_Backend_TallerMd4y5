@@ -1,0 +1,13 @@
+# Lo que no debe entrar a la imagen: secretos, historial y archivos generados
+secrets.properties
+.env
+.env.*
+.git
+.github
+target
+_docente
+postman
+*.zip
+*.md
+.idea
+.vscode

@@ -1,2 +1,5 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+# Con LF en cualquier equipo: el texto que recibe la IA y lo que lee Docker no cambian en Windows
+src/main/resources/prompts/*.txt text eol=lf
+Dockerfile text eol=lf
