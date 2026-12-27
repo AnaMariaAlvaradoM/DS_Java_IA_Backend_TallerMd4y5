@@ -110,4 +110,8 @@ Render define `PORT`. No configure `STRIPE_URL_API` ni `SILLON_IA_OPENAI_URL`: p
 
 ## Si Sillón tuviera 500 salones
 
-_Pendiente: tres líneas del autor sobre qué parte del sistema cuidaría primero y por qué._
+Cuidaría primero la base de datos, porque ahí se almacena toda la información.
+
+Si la base de datos falla, no funcionaría nada: ni las citas, ni el inicio de sesión, ni los pagos.
+
+Hoy Sillón usa máximo 5 conexiones para todos los salones, así que con 500 habría que revisar ese límite.
