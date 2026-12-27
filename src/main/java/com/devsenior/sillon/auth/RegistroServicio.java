@@ -1,5 +1,6 @@
 package com.devsenior.sillon.auth;
 
+import org.hibernate.exception.DataException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.ConcurrencyFailureException;
@@ -28,6 +29,10 @@ public class RegistroServicio {
             try {
                 return authServicio.registrar(peticion);
             } catch (DataIntegrityViolationException | ConcurrencyFailureException ex) {
+                if (ex.getCause() instanceof DataException) {
+                    // El dato no es válido para la base: repetirlo no cambia nada
+                    throw ex;
+                }
                 log.warn("Otro registro ocupó el mismo dato. Intento {}", intento);
             }
         }

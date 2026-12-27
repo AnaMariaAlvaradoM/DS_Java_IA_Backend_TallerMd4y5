@@ -1,12 +1,15 @@
 package com.devsenior.sillon.compartido;
 
 import java.time.Clock;
+import java.time.DateTimeException;
 import java.util.stream.Collectors;
 
+import org.hibernate.exception.DataException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
@@ -92,10 +95,20 @@ public class ManejadorErrores {
         return responder(HttpStatus.BAD_REQUEST, "El valor de " + ex.getName() + " no es válido");
     }
 
+    /** Una fecha tan lejana que no se puede calcular, como el año 999999999. */
+    @ExceptionHandler(DateTimeException.class)
+    public ResponseEntity<ErrorRespuesta> fechaFueraDeRango(DateTimeException ex) {
+        return responder(HttpStatus.BAD_REQUEST, "La fecha está fuera del rango permitido");
+    }
+
     /** Dos peticiones simultáneas pueden pasar la revisión de duplicados: la base de datos rechaza la segunda. */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorRespuesta> datoRepetido(DataIntegrityViolationException ex) {
         log.warn("La base de datos rechazó un registro", ex);
+        // No está repetido: la base no admite el valor. PostgreSQL rechaza, por ejemplo, el carácter nulo
+        if (ex.getCause() instanceof DataException) {
+            return responder(HttpStatus.BAD_REQUEST, "Uno de los datos tiene un valor o un carácter no permitido");
+        }
         return responder(HttpStatus.CONFLICT, "El dato ya existe o choca con otro registro");
     }
 
@@ -114,7 +127,8 @@ public class ManejadorErrores {
         return responder(HttpStatus.INTERNAL_SERVER_ERROR, "Ocurrió un error inesperado. Intente de nuevo");
     }
 
+    /** Siempre JSON, aunque la petición pida otro formato: si no, el error saldría sin cuerpo. */
     private ResponseEntity<ErrorRespuesta> responder(HttpStatus estado, String mensaje) {
-        return ResponseEntity.status(estado).body(ErrorRespuesta.de(estado, mensaje, reloj));
+        return ResponseEntity.status(estado).contentType(MediaType.APPLICATION_JSON).body(ErrorRespuesta.de(estado, mensaje, reloj));
     }
 }

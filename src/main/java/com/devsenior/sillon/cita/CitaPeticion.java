@@ -2,6 +2,9 @@ package com.devsenior.sillon.cita;
 
 import java.time.LocalDateTime;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.OptBoolean;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -13,6 +16,7 @@ public record CitaPeticion(
         @Pattern(regexp = "(?s)(?:\\D*\\d){7,}\\D*", message = "debe tener al menos 7 dígitos") String clienteTelefono,
         @NotNull Long servicioId,
         @NotNull Long estilistaId,
-        @NotNull LocalDateTime inicio,
+        // Estricto: una hora con zona ("...Z") se rechaza. Ignorar la zona correría la cita 5 horas
+        @NotNull @JsonFormat(lenient = OptBoolean.FALSE) LocalDateTime inicio,
         @Size(max = 300) String nota) {
 }
