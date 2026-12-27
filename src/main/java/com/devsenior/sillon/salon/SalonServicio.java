@@ -1,5 +1,8 @@
 package com.devsenior.sillon.salon;
 
+import java.util.List;
+
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +21,12 @@ public class SalonServicio {
     @Transactional(readOnly = true)
     public SalonRespuesta ver(Long salonId) {
         return SalonRespuesta.de(buscar(salonId));
+    }
+
+    /** Solo para el administrador de la plataforma. */
+    @Transactional(readOnly = true)
+    public List<SalonRespuesta> listarTodos() {
+        return salonRepository.findAll(Sort.by("id")).stream().map(SalonRespuesta::de).toList();
     }
 
     @Transactional
