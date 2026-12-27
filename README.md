@@ -5,8 +5,8 @@ Es un SaaS multi-inquilino en Java: todos los salones usan la misma API y cada u
 
 ## Producción
 
-- API: `https://TU-APP.onrender.com`
-- Swagger: `https://TU-APP.onrender.com/swagger-ui.html`
+- API: `https://sillon-gomez080.onrender.com`
+- Swagger: `https://sillon-gomez080.onrender.com/swagger-ui.html`
 
 El plan gratuito de Render duerme el servicio cuando no se usa: la primera petición puede tardar cerca de un minuto.
 
@@ -96,6 +96,8 @@ El contrato completo está en [SPEC.md](SPEC.md), y las reglas del código, en [
 |---|---|
 | `SPRING_DATASOURCE_URL` | URL JDBC del Session Pooler de Supabase |
 | `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | Usuario y contraseña de la base |
+| `SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE` | `5`: limita las conexiones a Supabase |
+| `SPRING_DATASOURCE_HIKARI_INITIALIZATIONFAILTIMEOUT` | `120000`: reintenta la conexión al arrancar, porque el plan gratis es lento y el primer intento se cortó |
 | `JWT_SECRETO` | Firma de las sesiones: texto aleatorio de 32 caracteres o más. Si falta, se usa un valor público e inseguro |
 | `URL_PUBLICA` | URL de Render, sin `/` al final |
 | `STRIPE_CLAVE_SECRETA` | Clave secreta de modo prueba |
