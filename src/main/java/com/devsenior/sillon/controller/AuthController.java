@@ -1,0 +1,141 @@
+package com.devsenior.sillon.controller;
+
+import com.devsenior.sillon.entity.Tenant;
+import com.devsenior.sillon.entity.Usuario;
+import com.devsenior.sillon.repository.TenantRepository;
+import com.devsenior.sillon.repository.UsuarioRepository;
+import com.devsenior.sillon.security.JwtService;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+    private final UsuarioRepository usuarioRepository;
+    private final TenantRepository tenantRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+
+    public AuthController(
+            UsuarioRepository usuarioRepository,
+            TenantRepository tenantRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService
+    ) {
+        this.usuarioRepository = usuarioRepository;
+        this.tenantRepository = tenantRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<?> register(@RequestBody Map<String, Object> body) {
+        String email = stringOrNull(body.get("email"));
+        String password = stringOrNull(body.get("password"));
+        String nombre = Optional.ofNullable(stringOrNull(body.get("nombre")))
+                .filter(s -> !s.isBlank())
+                .orElse("Usuario");
+        String rol = Optional.ofNullable(stringOrNull(body.get("rol")))
+                .filter(s -> !s.isBlank())
+                .orElse("CLIENTE");
+
+        if (email == null || email.isBlank() || password == null || password.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Email y password obligatorios"));
+        }
+
+        String emailNormalizado = email.trim().toLowerCase();
+        if (usuarioRepository.existsByEmail(emailNormalizado)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "El correo ya existe"));
+        }
+
+        Tenant tenant = resolverTenant(body.get("tenantId"));
+        if (tenant == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "No hay tenant disponible para registrar el usuario"));
+        }
+
+        Usuario usuario = new Usuario();
+        usuario.setTenant(tenant);
+        usuario.setNombre(nombre.trim());
+        usuario.setEmail(emailNormalizado);
+        usuario.setPassword(passwordEncoder.encode(password));
+        usuario.setRol(rol.trim().toUpperCase());
+        usuario.setActivo(true);
+
+        Usuario guardado = usuarioRepository.save(usuario);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                "id", guardado.getId(),
+                "email", guardado.getEmail(),
+                "nombre", guardado.getNombre(),
+                "rol", guardado.getRol()
+        ));
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody Map<String, Object> body) {
+        String email = stringOrNull(body.get("email"));
+        String password = stringOrNull(body.get("password"));
+
+        if (email == null || email.isBlank() || password == null || password.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Credenciales incompletas"));
+        }
+
+        Optional<Usuario> usuarioOpt = usuarioRepository.findByEmail(email.trim().toLowerCase());
+        if (usuarioOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Credenciales invalidas"));
+        }
+
+        Usuario usuario = usuarioOpt.get();
+        if (!usuario.isActivo() || !passwordEncoder.matches(password, usuario.getPassword())) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Credenciales invalidas"));
+        }
+
+        String token = emitirToken(usuario);
+
+        return ResponseEntity.ok(Map.of(
+                "token", token,
+                "email", usuario.getEmail(),
+                "rol", usuario.getRol()
+        ));
+    }
+
+    private Tenant resolverTenant(Object tenantIdRaw) {
+        if (tenantIdRaw != null) {
+            try {
+                Long tenantId = Long.valueOf(tenantIdRaw.toString());
+                return tenantRepository.findById(tenantId).orElse(null);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return tenantRepository.findAll().stream().findFirst().orElse(null);
+    }
+
+    private String emitirToken(Usuario usuario) {
+        String rol = usuario.getRol() != null ? usuario.getRol().toUpperCase() : "CLIENTE";
+        Long tenantId = usuario.getTenant() != null ? usuario.getTenant().getId() : null;
+
+        UserDetails userDetails = User.withUsername(usuario.getEmail())
+                .password(usuario.getPassword())
+                .authorities(List.of(new SimpleGrantedAuthority("ROLE_" + rol)))
+                .build();
+
+        return jwtService.generateToken(userDetails, tenantId, rol);
+    }
+
+    private String stringOrNull(Object value) {
+        return value == null ? null : value.toString();
+    }
+}
