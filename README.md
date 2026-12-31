@@ -277,3 +277,7 @@ git config --global user.email "tu-correo@ejemplo.com"
 ---
 
 <small>© 2026 Ana Alvarado · Educadora Tech & Desarrolladora Full Stack · Todos los derechos reservados · linkedin.com/in/ana-alvarado-instructora-full-stack</small>
+## Despliegue en Render
+
+- URL pública: `https://ds-java-ia-backend-tallermd4y5-ut3d.onrender.com`
+- Swagger / OpenAPI: `https://ds-java-ia-backend-tallermd4y5-ut3d.onrender.com/v3/api-docs`
