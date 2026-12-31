@@ -5,6 +5,8 @@ import com.devsenior.sillon.entity.Usuario;
 import com.devsenior.sillon.repository.TenantRepository;
 import com.devsenior.sillon.repository.UsuarioRepository;
 import com.devsenior.sillon.security.JwtService;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,34 +45,48 @@ public class AuthController {
     }
 
     @PostMapping({"/register", "/registro"})
-    public ResponseEntity<?> register(@RequestBody Map<String, Object> body) {
-        String email = stringOrNull(body.get("email"));
-        String password = stringOrNull(body.get("password"));
-        String nombre = Optional.ofNullable(stringOrNull(body.get("nombre")))
-                .filter(s -> !s.isBlank())
-                .orElse("Dueño");
-        String rol = Optional.ofNullable(stringOrNull(body.get("rol")))
-                .filter(s -> !s.isBlank())
-                .orElse("DUENO");
+    public ResponseEntity<?> register(@RequestBody(required = false) Map<String, Object> body) {
+        Map<String, Object> payload = body != null ? body : Map.of();
 
-        if (email == null || email.isBlank() || password == null || password.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Email y password obligatorios"));
+        String email = stringOrNull(payload.get("email"));
+        String password = stringOrNull(payload.get("password"));
+        List<String> faltantes = new ArrayList<>();
+        if (email == null || email.isBlank()) faltantes.add("email");
+        if (password == null || password.isBlank()) faltantes.add("password");
+
+        if (!faltantes.isEmpty()) {
+            Map<String, Object> err = new LinkedHashMap<>();
+            err.put("error", "Campos obligatorios faltantes: " + String.join(", ", faltantes));
+            err.put("campos", faltantes);
+            return ResponseEntity.badRequest().body(err);
         }
 
         String emailNormalizado = email.trim().toLowerCase();
         if (usuarioRepository.existsByEmail(emailNormalizado)) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "El correo ya existe"));
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("error", "El correo ya existe", "campo", "email"));
         }
+
+        String nombre = Optional.ofNullable(stringOrNull(payload.get("nombre")))
+                .filter(s -> !s.isBlank())
+                .orElse("Dueño");
+        String rol = Optional.ofNullable(stringOrNull(payload.get("rol")))
+                .filter(s -> !s.isBlank())
+                .orElse("DUENO")
+                .trim()
+                .toUpperCase();
 
         Tenant tenant;
         try {
-            tenant = resolverOCrearTenant(body);
+            tenant = resolverOCrearTenant(payload);
         } catch (DataIntegrityViolationException ex) {
+            ex.printStackTrace();
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("error", "Conflicto al crear el salón"));
         } catch (Exception ex) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "Error al resolver el salón"));
+            ex.printStackTrace();
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "No se pudo crear el salón: " + ex.getMessage()));
         }
 
         Usuario usuario = new Usuario();
@@ -78,21 +94,34 @@ public class AuthController {
         usuario.setNombre(nombre.trim());
         usuario.setEmail(emailNormalizado);
         usuario.setPassword(passwordEncoder.encode(password));
-        usuario.setRol(rol.trim().toUpperCase());
+        usuario.setRol(rol);
         usuario.setActivo(true);
 
         Usuario guardado;
         try {
             guardado = usuarioRepository.save(usuario);
         } catch (DataIntegrityViolationException ex) {
+            ex.printStackTrace();
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Map.of("error", "El correo ya existe"));
+                    .body(Map.of("error", "El correo ya existe", "campo", "email"));
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "Error al guardar usuario: " + ex.getMessage()));
         }
 
-        String token = emitirToken(guardado);
+        String token;
+        try {
+            token = emitirToken(guardado);
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Error al generar JWT: " + ex.getMessage()));
+        }
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("token", token);
+        response.put("accessToken", token);
         response.put("id", guardado.getId());
         response.put("email", guardado.getEmail());
         response.put("nombre", guardado.getNombre());
@@ -103,30 +132,50 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody Map<String, Object> body) {
-        String email = stringOrNull(body.get("email"));
-        String password = stringOrNull(body.get("password"));
+    public ResponseEntity<?> login(@RequestBody(required = false) Map<String, Object> body) {
+        Map<String, Object> payload = body != null ? body : Map.of();
 
-        if (email == null || email.isBlank() || password == null || password.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Credenciales incompletas"));
+        String email = stringOrNull(payload.get("email"));
+        String password = stringOrNull(payload.get("password"));
+        List<String> faltantes = new ArrayList<>();
+        if (email == null || email.isBlank()) faltantes.add("email");
+        if (password == null || password.isBlank()) faltantes.add("password");
+
+        if (!faltantes.isEmpty()) {
+            Map<String, Object> err = new LinkedHashMap<>();
+            err.put("error", "Campos obligatorios faltantes: " + String.join(", ", faltantes));
+            err.put("campos", faltantes);
+            return ResponseEntity.badRequest().body(err);
         }
 
         Optional<Usuario> usuarioOpt = usuarioRepository.findByEmail(email.trim().toLowerCase());
         if (usuarioOpt.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Credenciales invalidas"));
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "Credenciales invalidas"));
         }
 
         Usuario usuario = usuarioOpt.get();
-        if (!usuario.isActivo() || !passwordEncoder.matches(password, usuario.getPassword())) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Credenciales invalidas"));
+        if (!usuario.isActivo() || usuario.getPassword() == null
+                || !passwordEncoder.matches(password, usuario.getPassword())) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "Credenciales invalidas"));
         }
 
-        String token = emitirToken(usuario);
+        String token;
+        try {
+            token = emitirToken(usuario);
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Error al generar JWT: " + ex.getMessage()));
+        }
 
+        String rol = usuario.getRol() != null ? usuario.getRol().toUpperCase() : "DUENO";
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("token", token);
+        response.put("accessToken", token);
         response.put("email", usuario.getEmail());
-        response.put("rol", usuario.getRol());
+        response.put("rol", rol);
         response.put("tenantId", usuario.getTenant() != null ? usuario.getTenant().getId() : null);
 
         return ResponseEntity.ok(response);
@@ -142,19 +191,35 @@ public class AuthController {
                     return existente.get();
                 }
             } catch (NumberFormatException ignored) {
-                // Si no es numérico, se crea uno nuevo abajo
             }
         }
 
         String nombreSalon = Optional.ofNullable(stringOrNull(body.get("salon")))
                 .or(() -> Optional.ofNullable(stringOrNull(body.get("nombreSalon"))))
                 .or(() -> Optional.ofNullable(stringOrNull(body.get("tenantNombre"))))
+                .or(() -> Optional.ofNullable(stringOrNull(body.get("nombre"))))
                 .filter(s -> !s.isBlank())
                 .orElse("Salón " + System.currentTimeMillis());
 
         Tenant nuevo = new Tenant();
         nuevo.setNombre(nombreSalon.trim());
+        invocarSiExiste(nuevo, "setActivo", Boolean.TRUE);
+        invocarSiExiste(nuevo, "setPlan", "GRATIS");
+        invocarSiExiste(nuevo, "setCreditosIa", 10);
+        invocarSiExiste(nuevo, "setCreditos", 10);
         return tenantRepository.save(nuevo);
+    }
+
+    private void invocarSiExiste(Object target, String methodName, Object value) {
+        for (Method m : target.getClass().getMethods()) {
+            if (m.getName().equals(methodName) && m.getParameterCount() == 1) {
+                try {
+                    m.invoke(target, value);
+                } catch (Exception ignored) {
+                }
+                return;
+            }
+        }
     }
 
     private String emitirToken(Usuario usuario) {
