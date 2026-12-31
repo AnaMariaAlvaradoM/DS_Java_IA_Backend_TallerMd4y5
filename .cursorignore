@@ -1,0 +1,10 @@
+# Secretos
+secrets.properties
+
+# Llaves
+*.key
+*.pem
+
+# Variables de entorno
+.env
+.env.*
