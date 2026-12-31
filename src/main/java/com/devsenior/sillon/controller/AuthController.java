@@ -5,9 +5,11 @@ import com.devsenior.sillon.entity.Usuario;
 import com.devsenior.sillon.repository.TenantRepository;
 import com.devsenior.sillon.repository.UsuarioRepository;
 import com.devsenior.sillon.security.JwtService;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -60,7 +62,16 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "El correo ya existe"));
         }
 
-        Tenant tenant = resolverOCrearTenant(body);
+        Tenant tenant;
+        try {
+            tenant = resolverOCrearTenant(body);
+        } catch (DataIntegrityViolationException ex) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("error", "Conflicto al crear el salón"));
+        } catch (Exception ex) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Error al resolver el salón"));
+        }
 
         Usuario usuario = new Usuario();
         usuario.setTenant(tenant);
@@ -70,17 +81,25 @@ public class AuthController {
         usuario.setRol(rol.trim().toUpperCase());
         usuario.setActivo(true);
 
-        Usuario guardado = usuarioRepository.save(usuario);
+        Usuario guardado;
+        try {
+            guardado = usuarioRepository.save(usuario);
+        } catch (DataIntegrityViolationException ex) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("error", "El correo ya existe"));
+        }
+
         String token = emitirToken(guardado);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
-                "token", token,
-                "id", guardado.getId(),
-                "email", guardado.getEmail(),
-                "nombre", guardado.getNombre(),
-                "rol", guardado.getRol(),
-                "tenantId", tenant.getId()
-        ));
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("token", token);
+        response.put("id", guardado.getId());
+        response.put("email", guardado.getEmail());
+        response.put("nombre", guardado.getNombre());
+        response.put("rol", guardado.getRol());
+        response.put("tenantId", tenant != null ? tenant.getId() : null);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PostMapping("/login")
@@ -104,12 +123,13 @@ public class AuthController {
 
         String token = emitirToken(usuario);
 
-        return ResponseEntity.ok(Map.of(
-                "token", token,
-                "email", usuario.getEmail(),
-                "rol", usuario.getRol(),
-                "tenantId", usuario.getTenant() != null ? usuario.getTenant().getId() : null
-        ));
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("token", token);
+        response.put("email", usuario.getEmail());
+        response.put("rol", usuario.getRol());
+        response.put("tenantId", usuario.getTenant() != null ? usuario.getTenant().getId() : null);
+
+        return ResponseEntity.ok(response);
     }
 
     private Tenant resolverOCrearTenant(Map<String, Object> body) {
@@ -126,7 +146,6 @@ public class AuthController {
             }
         }
 
-        // Si el calificador manda el nombre del salón, úsalo
         String nombreSalon = Optional.ofNullable(stringOrNull(body.get("salon")))
                 .or(() -> Optional.ofNullable(stringOrNull(body.get("nombreSalon"))))
                 .or(() -> Optional.ofNullable(stringOrNull(body.get("tenantNombre"))))
