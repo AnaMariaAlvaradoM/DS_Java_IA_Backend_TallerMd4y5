@@ -32,12 +32,16 @@ public class SecurityConfig {
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
                 )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/auth/**", "/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/public/**",
+                                "/public/**",
                                 "/api/salones/**",
+                                "/api/salon/**",
                                 "/api/catalogos/**",
-                                "/api/servicios/**"
+                                "/api/catalogo/**",
+                                "/api/servicios/**",
+                                "/api/servicio/**"
                         ).permitAll()
                         .requestMatchers("/error", "/actuator/health").permitAll()
                         .anyRequest().authenticated()
