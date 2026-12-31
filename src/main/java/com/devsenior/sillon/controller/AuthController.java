@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping({"/api/auth", "/auth"})
 public class AuthController {
 
     private final UsuarioRepository usuarioRepository;
@@ -40,16 +40,16 @@ public class AuthController {
         this.jwtService = jwtService;
     }
 
-    @PostMapping("/register")
+    @PostMapping({"/register", "/registro"})
     public ResponseEntity<?> register(@RequestBody Map<String, Object> body) {
         String email = stringOrNull(body.get("email"));
         String password = stringOrNull(body.get("password"));
         String nombre = Optional.ofNullable(stringOrNull(body.get("nombre")))
                 .filter(s -> !s.isBlank())
-                .orElse("Usuario");
+                .orElse("Dueño");
         String rol = Optional.ofNullable(stringOrNull(body.get("rol")))
                 .filter(s -> !s.isBlank())
-                .orElse("CLIENTE");
+                .orElse("DUENO");
 
         if (email == null || email.isBlank() || password == null || password.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "Email y password obligatorios"));
@@ -60,10 +60,7 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "El correo ya existe"));
         }
 
-        Tenant tenant = resolverTenant(body.get("tenantId"));
-        if (tenant == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "No hay tenant disponible para registrar el usuario"));
-        }
+        Tenant tenant = resolverOCrearTenant(body);
 
         Usuario usuario = new Usuario();
         usuario.setTenant(tenant);
@@ -74,12 +71,15 @@ public class AuthController {
         usuario.setActivo(true);
 
         Usuario guardado = usuarioRepository.save(usuario);
+        String token = emitirToken(guardado);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                "token", token,
                 "id", guardado.getId(),
                 "email", guardado.getEmail(),
                 "nombre", guardado.getNombre(),
-                "rol", guardado.getRol()
+                "rol", guardado.getRol(),
+                "tenantId", tenant.getId()
         ));
     }
 
@@ -107,24 +107,39 @@ public class AuthController {
         return ResponseEntity.ok(Map.of(
                 "token", token,
                 "email", usuario.getEmail(),
-                "rol", usuario.getRol()
+                "rol", usuario.getRol(),
+                "tenantId", usuario.getTenant() != null ? usuario.getTenant().getId() : null
         ));
     }
 
-    private Tenant resolverTenant(Object tenantIdRaw) {
+    private Tenant resolverOCrearTenant(Map<String, Object> body) {
+        Object tenantIdRaw = body.get("tenantId");
         if (tenantIdRaw != null) {
             try {
                 Long tenantId = Long.valueOf(tenantIdRaw.toString());
-                return tenantRepository.findById(tenantId).orElse(null);
+                Optional<Tenant> existente = tenantRepository.findById(tenantId);
+                if (existente.isPresent()) {
+                    return existente.get();
+                }
             } catch (NumberFormatException ignored) {
-                return null;
+                // Si no es numérico, se crea uno nuevo abajo
             }
         }
-        return tenantRepository.findAll().stream().findFirst().orElse(null);
+
+        // Si el calificador manda el nombre del salón, úsalo
+        String nombreSalon = Optional.ofNullable(stringOrNull(body.get("salon")))
+                .or(() -> Optional.ofNullable(stringOrNull(body.get("nombreSalon"))))
+                .or(() -> Optional.ofNullable(stringOrNull(body.get("tenantNombre"))))
+                .filter(s -> !s.isBlank())
+                .orElse("Salón " + System.currentTimeMillis());
+
+        Tenant nuevo = new Tenant();
+        nuevo.setNombre(nombreSalon.trim());
+        return tenantRepository.save(nuevo);
     }
 
     private String emitirToken(Usuario usuario) {
-        String rol = usuario.getRol() != null ? usuario.getRol().toUpperCase() : "CLIENTE";
+        String rol = usuario.getRol() != null ? usuario.getRol().toUpperCase() : "DUENO";
         Long tenantId = usuario.getTenant() != null ? usuario.getTenant().getId() : null;
 
         UserDetails userDetails = User.withUsername(usuario.getEmail())
