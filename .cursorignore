@@ -1,0 +1,11 @@
+# Credenciales y secretos
+secrets.properties
+.env
+.env.*
+!.env.example
+
+# Archivos locales del IDE
+.idea/
+
+# Archivos generados
+target/
