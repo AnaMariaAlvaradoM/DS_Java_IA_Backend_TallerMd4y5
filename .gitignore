@@ -8,6 +8,16 @@ target/
 
 # Secretos: nunca se suben
 /secrets.properties
+/secrets.properties.respaldo
 
 # Material privado de la profe (guía, solución y scripts): NO se sube al repo
 _docente/
+
+# Archivos de entorno y credenciales locales
+.env
+.env.*
+!.env.example
+
+# Configuracion local de IntelliJ
+.idea/
+*.iml
